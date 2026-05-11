@@ -1,0 +1,15 @@
+@use './variables.scss' as *;
+
+@mixin pm-card {
+  background: #fff;
+  border-radius: $pm-radius;
+  box-shadow: $pm-shadow-sm;
+  border: 1px solid $pm-border;
+}
+
+@mixin pm-page-title {
+  font-size: 28px;
+  font-weight: 600;
+  color: $pm-text-main;
+  margin: 0 0 8px;
+}

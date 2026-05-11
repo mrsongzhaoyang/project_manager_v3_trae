@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: project_manager_mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=ProjectManager@2026
+      - MYSQL_DATABASE=project_manager
+      - MYSQL_USER=pm_user
+      - MYSQL_PASSWORD=ProjectManager@2026
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3306:3306"
+    networks:
+      - pm_network
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  backend:
+    build: ./backend
+    container_name: project_manager_backend
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings_production
+      - DATABASE_HOST=mysql
+      - DATABASE_PORT=3306
+      - DATABASE_NAME=project_manager
+      - DATABASE_USER=pm_user
+      - DATABASE_PASSWORD=ProjectManager@2026
+      - SECRET_KEY=project-manager-django-secret-key-change-in-production-2026
+    volumes:
+      - ./backend/static:/app/static
+      - ./backend/media:/app/media
+    depends_on:
+      - mysql
+    networks:
+      - pm_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/users/me/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    container_name: project_manager_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - pm_network
+    restart: unless-stopped
+
+networks:
+  pm_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

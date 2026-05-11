@@ -1,0 +1,56 @@
+@use './variables.scss' as *;
+
+:root {
+  --el-color-primary: #{$pm-primary-dark};
+  --pm-primary-dark: #{$pm-primary-dark};
+  --pm-primary-light: #{$pm-primary-light};
+  --pm-bg-main: #{$pm-bg-main};
+  --pm-text-main: #{$pm-text-main};
+  --pm-text-sub: #{$pm-text-sub};
+  --pm-border: #{$pm-border};
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'PingFang SC',
+    'Microsoft YaHei',
+    'Noto Sans SC',
+    sans-serif;
+  font-size: 14px;
+  color: $pm-text-main;
+  background: $pm-bg-main;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: $pm-primary-light;
+  text-decoration: none;
+}
+
+.page-wrap {
+  max-width: 1200px;
+}
+
+.page-sub {
+  color: $pm-text-sub;
+  font-size: 13px;
+  margin-bottom: 24px;
+}
