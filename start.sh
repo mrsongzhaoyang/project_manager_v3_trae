@@ -40,7 +40,7 @@ echo "✅ 基础镜像拉取完成"
 echo ""
 echo "[3/5] 构建并启动容器..."
 cd "$(dirname "$0")"
-docker-compose up -d --build
+docker compose up -d --build
 echo "✅ 容器启动完成"
 
 # 4. 等待 MySQL 启动
@@ -62,13 +62,13 @@ echo "✅ MySQL 启动成功"
 # 5. 执行数据库迁移
 echo ""
 echo "[5/5] 执行数据库迁移..."
-docker-compose exec backend python manage.py migrate
+docker compose exec backend python manage.py migrate
 echo "✅ 数据库迁移完成"
 
 # 6. 创建管理员用户（如果不存在）
 echo ""
 echo "创建管理员用户..."
-docker-compose exec -e DJANGO_SUPERUSER_PASSWORD=admin backend python manage.py createsuperuser --username admin --email admin@example.com --noinput 2>/dev/null || echo "ℹ️ 管理员用户已存在"
+docker compose exec -e DJANGO_SUPERUSER_PASSWORD=admin backend python manage.py createsuperuser --username admin --email admin@example.com --noinput 2>/dev/null || echo "ℹ️ 管理员用户已存在"
 echo "✅ 管理员用户创建完成"
 
 # 显示完成信息
@@ -87,7 +87,7 @@ echo "  用户名: admin"
 echo "  密码: admin"
 echo ""
 echo "常用命令："
-echo "  查看日志: docker-compose logs -f"
-echo "  停止服务: docker-compose down"
-echo "  重启服务: docker-compose restart"
+echo "  查看日志: docker compose logs -f"
+echo "  停止服务: docker compose down"
+echo "  重启服务: docker compose restart"
 echo "=============================================="
