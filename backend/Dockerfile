@@ -2,15 +2,12 @@ FROM python:3.9-slim
 
 WORKDIR /app
 
-RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list && \
-    apt-get update && apt-get install -y gcc python3-dev default-libmysqlclient-dev && \
-    rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y gcc python3-dev default-libmysqlclient-dev && rm -rf /var/lib/apt/lists/*
 
 RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt && \
-    pip install gunicorn gevent
+RUN pip install --upgrade pip && pip install -r requirements.txt && pip install gunicorn gevent
 
 COPY . .
 
