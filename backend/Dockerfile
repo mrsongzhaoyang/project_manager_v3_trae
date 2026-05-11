@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y \
     python3-dev \
     pkg-config \
     default-libmysqlclient-dev \
+    file \
+    make \
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple && \
