@@ -6,6 +6,7 @@ import 'element-plus/dist/index.css';
 
 import App from './App.vue';
 import router from './router';
+import './assets/styles/tailwind.css';
 import './assets/styles/global.scss';
 import { getAccessToken } from '@/api/client';
 import { useAuthStore } from '@/stores/auth';

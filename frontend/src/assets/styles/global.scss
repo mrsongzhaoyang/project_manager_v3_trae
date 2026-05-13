@@ -1,7 +1,12 @@
 @use './variables.scss' as *;
 
 :root {
-  --el-color-primary: #{$pm-primary-dark};
+  --el-color-primary: #1e3264;
+  --el-color-primary-light-3: #3d5494;
+  --el-color-primary-light-5: #5a6fa8;
+  --el-color-primary-light-7: #8fa0c4;
+  --el-color-primary-light-9: rgba(30, 50, 100, 0.12);
+  --el-color-primary-dark-2: #152447;
   --pm-primary-dark: #{$pm-primary-dark};
   --pm-primary-light: #{$pm-primary-light};
   --pm-bg-main: #{$pm-bg-main};
@@ -25,7 +30,8 @@ body,
 
 body {
   font-family:
-    Inter,
+    'Helvetica Regular',
+    ui-sans-serif,
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -36,21 +42,84 @@ body {
     sans-serif;
   font-size: 14px;
   color: $pm-text-main;
-  background: $pm-bg-main;
+  background-color: #f0f0f0;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: $pm-primary-light;
+  color: $pm-navy-soft;
   text-decoration: none;
+  transition: color 0.15s ease-out;
+
+  &:hover {
+    color: $pm-primary-dark;
+  }
 }
 
 .page-wrap {
   max-width: 1200px;
 }
 
+.page-title {
+  font-size: 28px;
+  font-weight: 500;
+  margin: 0 0 8px;
+  color: $pm-text-main;
+  letter-spacing: -0.03em;
+}
+
 .page-sub {
   color: $pm-text-sub;
   font-size: 13px;
   margin-bottom: 24px;
+  line-height: 1.55;
+}
+
+.page-tip {
+  font-size: 13px;
+  color: $pm-text-weak;
+  margin: -12px 0 20px;
+  line-height: 1.5;
+}
+
+/* 认证 Hero 内玻璃表单 */
+.auth-glass-panel .auth-form-rivr {
+  .el-form-item__label {
+    color: rgba(30, 50, 90, 0.78) !important;
+    font-weight: 500;
+    font-size: 13px;
+  }
+
+  .el-input__wrapper {
+    background: rgba(255, 255, 255, 0.75) !important;
+    box-shadow: 0 0 0 1px rgba(30, 50, 90, 0.1) inset !important;
+    border-radius: 12px !important;
+  }
+
+  .el-input__wrapper:hover {
+    box-shadow: 0 0 0 1px rgba(30, 50, 90, 0.18) inset !important;
+  }
+
+  .el-input__wrapper.is-focus {
+    box-shadow: 0 0 0 1px rgba(30, 50, 90, 0.35) inset !important;
+  }
+
+  .el-input__inner {
+    color: rgb(35, 40, 55) !important;
+  }
+
+  .el-input__inner::placeholder {
+    color: rgba(94, 100, 112, 0.55);
+  }
+}
+
+/* 站内表格 / 分页轻量优化（浅色） */
+.el-table {
+  --el-table-header-bg-color: rgba(255, 255, 255, 0.65);
+  --el-table-row-hover-bg-color: rgba(30, 50, 90, 0.04);
+}
+
+.el-pagination.is-background .el-pager li:not(.is-disabled).is-active {
+  background-color: rgba(30, 50, 90, 0.88) !important;
 }

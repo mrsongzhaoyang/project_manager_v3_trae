@@ -103,6 +103,26 @@ export async function patchTaskApi(id, body) {
   return data;
 }
 
+export async function deleteTaskApi(id) {
+  const { data } = await http.delete(paths.taskDetail(id));
+  return data;
+}
+
+export async function deleteProjectApi(id) {
+  const { data } = await http.delete(paths.projectDetail(id));
+  return data;
+}
+
+export async function removeProjectMemberApi(projectId, memberId) {
+  const { data } = await http.delete(paths.projectMemberDetail(projectId, memberId));
+  return data;
+}
+
+export async function changePasswordApi(body) {
+  const { data } = await http.post(paths.authPasswordChange(), body);
+  return data;
+}
+
 export async function fetchTaskComments(taskId, params = {}) {
   const { data } = await http.get(paths.taskComments(taskId), {
     params: { page_size: 100, ...params },
@@ -148,6 +168,12 @@ export async function downloadFileById(fileId, filename) {
   a.click();
   a.remove();
   window.URL.revokeObjectURL(url);
+}
+
+/** 用于预览：返回 Blob（不触发下载） */
+export async function fetchFileBlob(fileId) {
+  const res = await http.get(paths.fileDownload(fileId), { responseType: 'blob' });
+  return res.data;
 }
 
 export async function fetchActivityLogs(params = {}) {

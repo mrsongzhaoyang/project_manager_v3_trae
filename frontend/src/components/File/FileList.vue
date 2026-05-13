@@ -3,7 +3,7 @@
     <div
       v-for="f in files"
       :key="f.id"
-      class="file-row"
+      :class="['file-row', { 'file-row--hl': highlightId != null && Number(f.id) === Number(highlightId) }]"
     >
       <div class="file-row__icon">
         <el-icon><Document /></el-icon>
@@ -35,6 +35,7 @@ import { Document } from '@element-plus/icons-vue';
 
 defineProps({
   files: { type: Array, default: () => [] },
+  highlightId: { type: [Number, String], default: null },
 });
 defineEmits(['action']);
 </script>
@@ -60,6 +61,11 @@ defineEmits(['action']);
   &:hover {
     background: $pm-bg-sub;
   }
+}
+
+.file-row--hl {
+  background: rgba(59, 91, 219, 0.1) !important;
+  box-shadow: inset 0 0 0 1px rgba(59, 91, 219, 0.25);
 }
 
 .file-row__icon {

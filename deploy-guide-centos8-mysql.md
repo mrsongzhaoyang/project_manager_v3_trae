@@ -303,7 +303,11 @@ docker compose exec -e DJANGO_SUPERUSER_PASSWORD=admin backend python manage.py 
 
 ```bash
 # 测试后端 API（替换为你的服务器 IP）
-curl http://1.2.3.4:8000/api/v1/users/me/
+# 说明：/users/me/ 需携带登录后的 Bearer access；未带令牌将返回 401
+curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer <access_token>" http://1.2.3.4:8000/api/v1/users/me/
+
+# 可选：验证刷新令牌（返回新 access，见 api-documentation.md §3.1）
+# curl -s -X POST http://1.2.3.4:8000/api/v1/auth/token/refresh/ -H "Content-Type: application/json" -d '{"refresh":"<refresh_token>"}'
 
 # 测试前端页面（替换为你的服务器 IP）
 curl http://1.2.3.4/
@@ -588,6 +592,8 @@ project_manager/
 
 ---
 
-**文档版本**：v2.1  
+**文档版本**：v2.2  
 **创建日期**：2026-05-11  
-**适用环境**：CentOS 8 + Docker Compose + MySQL 8.0
+**适用环境**：CentOS 8 + Docker Compose + MySQL 8.0  
+
+**v2.2 修订**：§7.5 验证后端 API 时补充 `Authorization: Bearer` 说明及可选 `auth/token/refresh/` 示例，与 `api-documentation.md` 鉴权约定一致。

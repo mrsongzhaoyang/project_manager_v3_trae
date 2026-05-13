@@ -130,7 +130,7 @@ Django 默认认证用户表，字段含义以 Django 官方文档为准。与�
 
 ## 7. 应用 `tasks` — 任务表 `tasks_task`
 
-对应前端 `mockTasks`（`projectId`、`title`、`description`、`status`、`priority`、`assignee`、`dueDate`）；`comments`、`attachments` 建议由子表统计或冗余字段维护。
+对应前端 `mockTasks`（`projectId`、`title`、`description`、`status`、`priority`、`assignee`、`dueDate`）；卡片上的 **评论数 / 附件数** 与本表冗余字段 **`comments_count`**、**`attachments_count`** 对齐：在 Django 中分别由 **`tasks.signals`**（`TaskComment` 增删）与 **`pm_files.signals`**（`ProjectFile` 与 `task_id` 关联的增删改）维护，勿依赖仅种子数据的手动回填。
 
 | 字段名 | 类型 | 约束 | 中文注释 |
 |--------|------|------|----------|
@@ -142,8 +142,8 @@ Django 默认认证用户表，字段含义以 Django 官方文档为准。与�
 | `priority` | VARCHAR(10) | 非空，默认 `medium` | 优先级，见 §9.3 |
 | `assignee_id` | BIGINT | FK → `auth_user.id`，可空，SET_NULL | 负责人（替代 mock 中字符串姓名） |
 | `due_date` | DATE | 可空 | 截止日期 |
-| `comments_count` | INTEGER | 非空，默认 0 | 评论条数（可与评论表同步） |
-| `attachments_count` | INTEGER | 非空，默认 0 | 附件数量（可与文件表按 `task_id` 同步） |
+| `comments_count` | INTEGER | 非空，默认 0 | 评论条数；由 **`tasks.signals`** 在 `TaskComment` 保存/删除后回写 |
+| `attachments_count` | INTEGER | 非空，默认 0 | 附件数；`files_project_file.task_id` 指向本任务时由 **`pm_files.signals`** 在文件保存/删除/更换任务后回写 |
 | `sort_order` | INTEGER | 非空，默认 0 | 同一状态下排序（看板拖拽） |
 | `created_by_id` | BIGINT | FK → `auth_user.id`，可空 | 创建人 |
 | `created_at` | DATETIME | 非空 | 创建时间 |
@@ -230,7 +230,8 @@ Django 默认认证用户表，字段含义以 Django 官方文档为准。与�
 
 ## 11. 应用 `files` — 项目文件表 `files_project_file`
 
-对应前端 `mockFiles`；`size_label` 可由 `size_bytes` 格式化生成接口字段。
+对应前端 `mockFiles`；`size_label` 可由 `size_bytes` 格式化生成接口字段。  
+**与任务附件计数**：当 **`task_id`** 非空或从非空改为空/更换任务时，Django 应用 **`pm_files.signals`** 会回写对应 **`tasks_task.attachments_count`**（见 §7）。
 
 | 字段名 | 类型 | 约束 | 中文注释 |
 |--------|------|------|----------|
@@ -331,6 +332,7 @@ Django 默认认证用户表，字段含义以 Django 官方文档为准。与�
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
+| v1.1 | 2026-05-13 | §7 与 §11：`comments_count` / `attachments_count` 及带 `task_id` 的文件与任务附件计数；注明由 `tasks.signals`、`pm_files.signals` 维护 |
 | v1.0 | 2026-05-07 | 初版：依据 `frontend/src/mock/data.js` 与页面结构整理表结构、字段中文注释及枚举 |
 
 ---

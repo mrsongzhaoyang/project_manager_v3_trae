@@ -3,13 +3,14 @@
     class="app-sidebar"
     :class="{ 'app-sidebar--collapsed': props.collapsed }"
   >
+    <div class="app-sidebar__glow" aria-hidden="true" />
     <el-menu
       :default-active="active"
       :collapse="props.collapsed"
       class="app-sidebar__menu"
-      background-color="#1e3a5f"
-      text-color="rgba(255,255,255,0.72)"
-      active-text-color="#ffffff"
+      background-color="transparent"
+      text-color="rgba(30,50,90,0.72)"
+      active-text-color="rgba(30,50,90,0.98)"
       router
     >
       <el-menu-item index="/">
@@ -77,20 +78,41 @@ const active = computed(() => {
 @use '@/assets/styles/variables.scss' as *;
 
 .app-sidebar {
+  position: relative;
   width: $pm-sidebar-w;
   flex-shrink: 0;
-  background: $pm-primary-dark;
+  background: $pm-sidebar-bg;
   min-height: calc(100vh - #{$pm-header-h});
-  transition: width 0.2s ease-out;
+  transition: width 0.22s ease-out;
+  border-right: 1px solid rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 4px 0 40px rgba(30, 50, 90, 0.06);
 
   &--collapsed {
     width: $pm-sidebar-collapsed-w;
   }
 }
 
+.app-sidebar__glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 80% at 0% 0%,
+    rgba(59, 91, 219, 0.12) 0%,
+    transparent 55%
+  );
+  opacity: 0.9;
+}
+
 .app-sidebar__menu {
+  position: relative;
+  z-index: 1;
   border-right: none;
   min-height: calc(100vh - #{$pm-header-h});
+  --el-menu-bg-color: transparent;
+  --el-menu-hover-bg-color: rgba(255, 255, 255, 0.55);
 
   &:not(.el-menu--collapse) {
     width: $pm-sidebar-w;
@@ -98,16 +120,24 @@ const active = computed(() => {
 }
 
 :deep(.el-menu-item) {
-  border-left: 3px solid transparent;
+  margin: 4px 10px;
+  border-radius: $pm-radius;
+  border-left: none !important;
 
   &.is-active {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-left-color: $pm-primary-light;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.45)) !important;
+    box-shadow:
+      0 0 0 1px rgba(30, 50, 90, 0.1),
+      0 12px 32px rgba(30, 50, 90, 0.08);
   }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06) !important;
+    background: rgba(255, 255, 255, 0.5) !important;
   }
+}
+
+:deep(.el-menu--collapse .el-menu-item) {
+  margin: 4px 8px;
 }
 
 @media (max-width: 767px) {
@@ -127,6 +157,7 @@ const active = computed(() => {
       width: 0;
       overflow: hidden;
       padding: 0;
+      border: none;
     }
   }
 }

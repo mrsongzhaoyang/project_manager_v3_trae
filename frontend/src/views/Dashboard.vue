@@ -148,18 +148,22 @@ function renderChart() {
   }
   const pie = dash.value.taskStatusPie || [];
   chart.value.setOption({
+    backgroundColor: 'transparent',
     tooltip: { trigger: 'item' },
-    legend: { bottom: 0 },
+    legend: {
+      bottom: 0,
+      textStyle: { color: '#5E6470', fontSize: 12 },
+    },
     series: [
       {
         name: '任务状态',
         type: 'pie',
         radius: ['40%', '68%'],
         avoidLabelOverlap: true,
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
-        label: { formatter: '{b}\n{d}%' },
+        itemStyle: { borderRadius: 6, borderColor: 'rgba(255,255,255,0.9)', borderWidth: 2 },
+        label: { formatter: '{b}\n{d}%', color: '#5E6470' },
         data: pie.map((x) => ({ name: x.label || x.name, value: x.value })),
-        color: ['#f59e0b', '#3b82f6', '#10b981', '#94a3b8'],
+        color: ['#f59e0b', '#3b5bdb', '#10b981', '#94a3b8'],
       },
     ],
   });

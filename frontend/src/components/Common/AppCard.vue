@@ -38,7 +38,8 @@ defineProps({
   margin: 0;
   font-size: 18px;
   font-weight: 500;
-  color: $pm-text-main;
+  letter-spacing: -0.02em;
+  color: rgba(30, 50, 90, 0.92);
 }
 
 .pm-card__body {

@@ -5,6 +5,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from accounts.serializers import (
     CustomTokenObtainPairSerializer,
+    PasswordChangeSerializer,
     RegisterSerializer,
     UserMeSerializer,
     UserMeUpdateSerializer,
@@ -55,6 +56,16 @@ class LogoutView(APIView):
 
     def post(self, request):
         return Response(ok({}, message='已登出'))
+
+
+class PasswordChangeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        ser = PasswordChangeSerializer(data=request.data, context={'request': request})
+        ser.is_valid(raise_exception=True)
+        ser.save()
+        return Response(ok({}, message='密码已更新'))
 
 
 class TokenRefreshWrappedView(APIView):

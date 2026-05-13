@@ -32,7 +32,7 @@
       </div>
     </div>
     <el-skeleton v-if="taskStore.loading && !taskStore.tasks.length" :rows="4" animated />
-    <TaskBoard v-else />
+    <TaskBoard v-else :open-task-id="openTaskId" @consumed-open-task="onConsumedOpenTask" />
 
     <el-dialog
       v-model="taskDialogVisible"
@@ -88,7 +88,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import TaskBoard from '@/components/Task/TaskBoard.vue';
 import * as api from '@/api/services';
@@ -97,9 +98,35 @@ import { useTaskStore } from '@/stores/task';
 import { useProjectStore } from '@/stores/project';
 import { canWorkOnProject } from '@/utils/projectRbac';
 
+const route = useRoute();
+const router = useRouter();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 const auth = useAuthStore();
+
+const openTaskId = computed(() => {
+  const v = route.query.open_task;
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+});
+
+function onConsumedOpenTask() {
+  if (route.query.open_task == null) return;
+  const q = { ...route.query };
+  delete q.open_task;
+  router.replace({ path: route.path, query: q });
+}
+
+watch(
+  () => route.query.project_id,
+  (pid) => {
+    if (pid == null || pid === '') return;
+    const n = Number(pid);
+    if (Number.isFinite(n)) taskStore.boardProjectId = n;
+  },
+  { immediate: true },
+);
 
 const currentProject = computed(() => {
   const id = taskStore.boardProjectId;

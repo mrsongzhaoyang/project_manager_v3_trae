@@ -57,15 +57,17 @@ function onDragStart(e) {
 .task-card {
   --tc-accent: #{$pm-primary-light};
   position: relative;
-  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.5) 100%);
   border-radius: $pm-radius-lg;
   box-shadow:
-    0 1px 2px rgba(30, 58, 95, 0.06),
-    0 4px 12px rgba(30, 58, 95, 0.06);
+    0 0 0 1px rgba(255, 255, 255, 0.95) inset,
+    0 8px 28px rgba(30, 50, 90, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   padding: 14px 14px 14px 12px;
   margin-bottom: 12px;
   cursor: pointer;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   transition:
     box-shadow 0.2s ease,
     transform 0.2s ease,
@@ -73,10 +75,10 @@ function onDragStart(e) {
 
   &:hover {
     box-shadow:
-      0 2px 6px rgba(30, 58, 95, 0.08),
-      0 10px 28px rgba(30, 58, 95, 0.1);
+      0 0 0 1px rgba(59, 91, 219, 0.15) inset,
+      0 14px 36px rgba(30, 50, 90, 0.12);
     transform: translateY(-2px);
-    border-color: rgba(59, 130, 246, 0.35);
+    border-color: rgba(59, 91, 219, 0.22);
   }
 
   &:active {
@@ -84,7 +86,7 @@ function onDragStart(e) {
   }
 
   &:focus-visible {
-    outline: 2px solid rgba(59, 130, 246, 0.55);
+    outline: 2px solid rgba(59, 91, 219, 0.45);
     outline-offset: 2px;
   }
 
@@ -127,7 +129,7 @@ function onDragStart(e) {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(30, 58, 95, 0.08));
+  background: linear-gradient(135deg, rgba(59, 91, 219, 0.15), rgba(30, 50, 90, 0.06));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -181,7 +183,7 @@ function onDragStart(e) {
 .task-card__meta {
   margin-top: 12px;
   padding: 10px 8px 0 6px;
-  border-top: 1px dashed rgba(148, 163, 184, 0.45);
+  border-top: 1px dashed rgba(30, 50, 90, 0.12);
   font-size: 12px;
   color: $pm-text-weak;
   display: flex;

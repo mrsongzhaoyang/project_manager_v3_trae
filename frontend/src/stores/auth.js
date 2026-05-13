@@ -63,9 +63,14 @@ export const useAuthStore = defineStore('auth', () => {
     const body = {};
     if (patch.display_name != null) body.display_name = patch.display_name;
     if (patch.email != null) body.email = patch.email;
+    if (patch.avatar != null) body.avatar = patch.avatar;
     const raw = await api.patchMeApi(body);
     user.value = mapUser(raw);
   }
 
-  return { user, isLoggedIn, login, logout, register, fetchMe, updateProfile };
+  async function changePassword(oldPassword, newPassword) {
+    await api.changePasswordApi({ old_password: oldPassword, new_password: newPassword });
+  }
+
+  return { user, isLoggedIn, login, logout, register, fetchMe, updateProfile, changePassword };
 });

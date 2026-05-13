@@ -76,6 +76,7 @@
             </el-form-item>
             <el-form-item>
               <el-button type="primary" :loading="saving" @click="saveTask">保存修改</el-button>
+              <el-button type="danger" plain :loading="deleting" @click="confirmDelete">删除任务</el-button>
             </el-form-item>
           </el-form>
         </section>
@@ -94,7 +95,7 @@
 
 <script setup>
 import { reactive, ref, watch } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import * as api from '@/api/services';
 import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/utils/labels';
 import TaskCommentsPanel from './TaskCommentsPanel.vue';
@@ -105,11 +106,12 @@ const props = defineProps({
   projectId: { type: [Number, String], default: null },
 });
 
-const emit = defineEmits(['update:modelValue', 'saved']);
+const emit = defineEmits(['update:modelValue', 'saved', 'deleted']);
 
 const initialLoading = ref(false);
 const membersLoading = ref(false);
 const saving = ref(false);
+const deleting = ref(false);
 const memberOptions = ref([]);
 
 const form = reactive({
@@ -223,6 +225,30 @@ async function saveTask() {
 
 function onCommentsChanged() {
   emit('saved');
+}
+
+async function confirmDelete() {
+  if (!props.task?.id) return;
+  try {
+    await ElMessageBox.confirm(`确定删除任务「${form.title || props.task.title}」？此操作不可恢复。`, '删除任务', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    });
+  } catch {
+    return;
+  }
+  deleting.value = true;
+  try {
+    await api.deleteTaskApi(props.task.id);
+    ElMessage.success('已删除');
+    emit('update:modelValue', false);
+    emit('deleted');
+  } catch (e) {
+    ElMessage.error(e.message || '删除失败');
+  } finally {
+    deleting.value = false;
+  }
 }
 </script>
 

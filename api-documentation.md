@@ -60,6 +60,7 @@ http://127.0.0.1:8000/api/v1/projects/
 | 请求头 | `Authorization: Bearer <access_token>` |
 | 令牌获取 | 登录接口返回 `access`（短期）+ `refresh`（长期，可选） |
 | 刷新 | `POST /api/v1/auth/token/refresh/` body `{ "refresh": "..." }` |
+| 401 与刷新 | SPA 可在收到 **401** 时先调用刷新接口换取新 `access` 后**重试原请求**；刷新仍失败再清令牌并跳转登录（见 `frontend/src/api/client.js`） |
 | 前端存储 | 优先内存 + `sessionStorage`；若用 `localStorage` 须评估 XSS（见前端开发文档） |
 
 **方案 B — Session + CSRF（同源 Cookie）**
@@ -138,7 +139,7 @@ http://127.0.0.1:8000/api/v1/projects/
 |------|----------|------|----------|
 | **平台超级管理员** | `UserProfile.platform_role` | `super_admin` | 查看**全部**项目；**创建 / 删除**项目；指定项目的**项目管理员**；可将成员设为 `project_admin` |
 | **平台普通用户** | 同上 | `member`（**注册默认**） | 仅能看到**自己已加入**的项目及其中任务、文件、日志等 |
-| **项目管理员** | `ProjectMember.project_role` | `project_admin` | 由超级管理员在**创建项目**时指定首任管理员，或由超级管理员在成员上调整；可**邀请**普通成员（新成员角色固定为 `member`） |
+| **项目管理员** | `ProjectMember.project_role` | `project_admin` | 由超级管理员在**创建项目**时指定首任管理员，或由超级管理员在成员上调整；可**邀请**普通成员（新成员角色固定为 `member`）；可**移出**成员（不可移出自己、不可移出项目负责人；与 `super_admin` 能力边界见 §3.4） |
 | **项目普通成员** | `ProjectMember.project_role` | `member` | 参与项目内协作；任意普通用户均可被提升为 `project_admin`（仅超级管理员可操作） |
 
 实现参考：`backend/core/access.py`、`promote_super_admin` 管理命令。`GET /api/v1/users/me/` 返回 `platform_role` 供前端展示与按钮显隐。
@@ -178,16 +179,16 @@ http://127.0.0.1:8000/api/v1/projects/
 | 前端路由/页面 | 源码位置 | 数据方式 | 主要接口（§3，前缀均为 `/api/v1/`） |
 |---------------|----------|----------|-------------------------------------|
 | `/login` | `views/Auth/Login.vue` | Pinia + HTTP | `POST .../auth/login/` |
-| `/register` | `views/Auth/Register.vue` | HTTP | `POST .../auth/register/` |
+| `/register` | `views/Auth/Register.vue` | HTTP | `POST .../auth/register/`；成功后前端可再调 `POST .../auth/login/` 自动登录 |
 | `/` 仪表盘 | `views/Dashboard.vue` | Pinia + HTTP | `GET .../dashboard/summary/` |
 | `/projects` | `views/Project/ProjectList.vue` | Pinia + HTTP | `GET/POST .../projects/` |
-| `/projects/:id` | `views/Project/ProjectDetail.vue` | Pinia + HTTP | `GET .../projects/{id}/` |
-| `/tasks` | `views/Task/TaskBoardPage.vue` + `TaskBoard.vue` | Pinia + HTTP | `GET .../tasks/board/` 或 `GET .../tasks/` + `PATCH` 拖拽 |
+| `/projects/:id` | `views/Project/ProjectDetail.vue` | Pinia + HTTP | `GET/PATCH/DELETE .../projects/{id}/`、`GET/POST .../projects/{id}/members/`、`DELETE .../projects/{id}/members/{member_id}/` |
+| `/tasks` | `views/Task/TaskBoardPage.vue` + `TaskBoard.vue` | Pinia + HTTP | `GET .../tasks/board/`、`GET/PATCH/DELETE .../tasks/{id}/`、评论 `GET/POST .../tasks/{id}/comments/` |
 | `/files` | `views/File/FileCenter.vue` | Pinia + HTTP | `GET .../files/categories/`、`GET .../projects/{id}/files/`、`POST .../upload/`、`DELETE ...` |
 | `/logs` | `views/Log/ActivityLogPage.vue` | Pinia + HTTP | `GET .../activity-logs/`、`POST .../activity-logs/export/` |
-| `/profile` | `views/Profile.vue` | Pinia + HTTP | `GET/PATCH .../users/me/` |
+| `/profile` | `views/Profile.vue` | Pinia + HTTP | `GET/PATCH .../users/me/`、`POST .../auth/password/change/` |
 | 顶栏通知 | `components/Layout/Header.vue` | Pinia + HTTP | `GET .../notifications/`、`PATCH` 已读 |
-| 顶栏搜索（可选） | `Header.vue` | HTTP | `GET .../search/` |
+| 顶栏搜索 | `Header.vue` | HTTP | `GET .../search/`（结果跳转项目详情 / 任务看板带 `open_task` / 文件中心带 `file_id`） |
 
 ---
 
@@ -275,7 +276,28 @@ http://127.0.0.1:8000/api/v1/projects/
 #### `POST /api/v1/auth/token/refresh/` — 刷新访问令牌
 
 **请求体**：`{ "refresh": "..." }`  
+
 **响应**：`{ "access": "..." }`（包装在统一 `data` 内）
+
+---
+
+#### `POST /api/v1/auth/password/change/` — 修改密码
+
+| 项 | 说明 |
+|----|------|
+| 鉴权 | 需要（`Authorization: Bearer <access>`） |
+
+**请求体**
+
+| 字段 | 类型 | 必填 | 中文注释 |
+|------|------|------|----------|
+| `old_password` | string | 是 | 当前密码 |
+| `new_password` | string | 是 | 新密码 |
+
+**成功**：`data` 为空对象，`message` 如「密码已更新」。  
+**失败**：原密码错误时返回校验错误（常见 HTTP **400**，字段 `old_password`）。
+
+> 说明：修改密码后，旧 **access/refresh** 是否失效取决于 JWT 实现与黑名单策略；当前实现未强制吊销旧 refresh，生产环境可按安全要求扩展。
 
 ---
 
@@ -305,6 +327,7 @@ http://127.0.0.1:8000/api/v1/projects/
 |------|------|----------|
 | `display_name` | string | 显示姓名 |
 | `email` | string | 邮箱 |
+| `avatar` | string | 头像 URL 或空字符串（写入 `UserProfile.avatar`，最大长度与模型一致） |
 
 ---
 
@@ -443,14 +466,19 @@ http://127.0.0.1:8000/api/v1/projects/
 
 **权限**：仅 **`super_admin`**。
 
+**成功**：HTTP **200**，`data` 为空，`message` 如「已删除」。
+
 ---
 
 #### `GET /api/v1/projects/{id}/members/` — 项目成员列表
 
-**`results` 单项**
+**权限**：当前用户须能访问该项目（已加入成员或平台超管）。
+
+**响应 `data`**：**数组**（非分页 `results` 包裹），每项字段如下。
 
 | 字段 | 类型 | 中文注释 |
 |------|------|----------|
+| `id` | integer | **成员关系主键**（`ProjectMember.id`），邀请/移出等接口使用该 ID |
 | `user_id` | integer | 用户 ID |
 | `username` | string | 用户名 |
 | `display_name` | string | 显示名 |
@@ -484,6 +512,25 @@ http://127.0.0.1:8000/api/v1/projects/
 | `username` | string | 与 `user_id` 二选一 | 被邀请用户的**登录用户名**（忽略大小写）；若登录名未命中，则按**显示姓名**在全局**唯一**时解析到用户 |
 | `user_id` | integer | 与 `username` 二选一 | 兼容旧客户端 |
 | `project_role` | string | 否 | 仅 **`super_admin`** 可写 `project_admin`（用于指定/调整项目管理员）；**项目管理员**邀请时忽略此字段，恒为 `member` |
+
+---
+
+#### `DELETE /api/v1/projects/{project_id}/members/{member_id}/` — 移出项目成员
+
+| 项 | 说明 |
+|----|------|
+| 鉴权 | 需要 |
+| **权限** | **`super_admin`**（任意可访问项目）或该项目的 **`project_admin`** |
+
+路径中的 **`member_id`** 为 **`ProjectMember` 主键**（与 `GET .../members/` 返回项中的 `id` 一致），**不是** `user_id`。
+
+**约束**
+
+- 不能移出**当前登录用户**自己。
+- **非超管**的项目管理员：不能移出本项目的 **负责人**（`Project.owner`，与 `owner_id` 对应用户）。
+
+**成功**：HTTP **200**，`data` 为空，`message` 如「已移出」。  
+**失败**：无权限、违反约束或成员不存在时返回 **403** / **404**（与实现一致，以前端解析 `message` 为准）。
 
 ---
 
@@ -542,8 +589,8 @@ http://127.0.0.1:8000/api/v1/projects/
 | `assignee_id` | integer \| null | 负责人用户 ID |
 | `assignee_name` | string \| null | 负责人展示名（冗余） |
 | `due_date` | string \| null | 截止日期 |
-| `comments_count` | integer | 评论数 |
-| `attachments_count` | integer | 附件数 |
+| `comments_count` | integer | 评论数（由 `tasks` 应用信号维护） |
+| `attachments_count` | integer | 附件数（关联 `ProjectFile.task` 时由 `pm_files` 信号在文件增删/改任务时维护） |
 | `sort_order` | integer | 列内排序 |
 
 ---
@@ -560,7 +607,15 @@ http://127.0.0.1:8000/api/v1/projects/
 
 ---
 
-#### `PATCH /api/v1/tasks/{id}/` — 更新任务（含拖拽换列）
+#### `GET /api/v1/tasks/{id}/` — 任务详情
+
+| 项 | 说明 |
+|----|------|
+| 鉴权 | 需要 |
+
+**响应 `data`**：与看板中 `TaskSerializer` 一致的单任务对象（含 `comments_count`、`attachments_count` 等）。用于编辑抽屉等场景。
+
+---
 
 看板拖拽后调用：**更新 `status`**，必要时更新 **`sort_order`**。
 
@@ -570,6 +625,18 @@ http://127.0.0.1:8000/api/v1/projects/
 |------|------|----------|
 | `status` | string | 新列状态 |
 | `sort_order` | integer | 列内顺序 |
+
+---
+
+#### `DELETE /api/v1/tasks/{id}/` — 删除任务
+
+| 项 | 说明 |
+|----|------|
+| 鉴权 | 需要 |
+| **权限** | 用户须对任务所属项目有访问权限；具体写权限与创建/编辑任务一致（见后端 `TaskDetailView`） |
+
+**成功**：HTTP **200**，`data` 为空，`message` 如「已删除」。  
+删除后，关联文件的 `task` 外键为 **`SET_NULL`**（若模型如此）；**`Task.attachments_count`** 由 `pm_files` 信号在文件增删时维护。
 
 ---
 
@@ -593,6 +660,8 @@ http://127.0.0.1:8000/api/v1/projects/
 
 #### `GET /api/v1/projects/{project_id}/files/` — 某项目文件列表
 
+**响应 `data`**：分页结构 `{ "count", "next", "previous", "results" }`（与 §1.5 一致）。
+
 **查询参数**
 
 | 参数 | 类型 | 中文注释 |
@@ -611,6 +680,7 @@ http://127.0.0.1:8000/api/v1/projects/
 | `category_id` | integer \| null | 分类 |
 | `category_name` | string \| null | 分类名称 |
 | `task_id` | integer \| null | 关联任务 |
+| `mime_type` | string | MIME 类型（便于前端预览/展示） |
 | `uploaded_at` | string | 上传时间 |
 | `uploaded_by_name` | string \| null | 上传人 |
 
@@ -703,7 +773,7 @@ http://127.0.0.1:8000/api/v1/projects/
 
 ---
 
-### 3.9 全局搜索 `search`（可选）
+### 3.9 全局搜索 `search`
 
 #### `GET /api/v1/search/`
 
@@ -711,10 +781,47 @@ http://127.0.0.1:8000/api/v1/projects/
 
 | 参数 | 类型 | 中文注释 |
 |------|------|----------|
-| `q` | string | 关键词 |
-| `type` | string | `project` \| `task` \| `file` \| `all` |
+| `q` | string | 关键词；**空或仅空白**时返回三组空数组 |
+| `type` | string | `project` \| `task` \| `file` \| `all`（默认 `all`） |
 
-**响应 `data`**：分组结果 `{ "projects": [], "tasks": [], "files": [] }`。
+**响应 `data`**：分组结果，结构如下。
+
+| 键 | 类型 | 说明 |
+|----|------|------|
+| `projects` | array | 至多 20 条 |
+| `tasks` | array | 至多 20 条 |
+| `files` | array | 至多 20 条 |
+
+**`projects[]` 单项**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `id` | integer | 项目 ID |
+| `name` | string | 项目名称 |
+| `status` | string | 项目状态存储值 |
+
+**`tasks[]` 单项**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `id` | integer | 任务 ID |
+| `title` | string | 标题 |
+| `project_id` | integer | 所属项目 |
+| `project_name` | string | 所属项目名称 |
+
+**`files[]` 单项**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `id` | integer | 文件记录 ID |
+| `original_name` | string | 原始文件名 |
+| `project_id` | integer | 所属项目 |
+
+**前端路由衔接（约定）**
+
+- 项目：`/projects/{id}`
+- 任务：`/tasks?project_id={project_id}&open_task={id}`（进入看板后打开编辑抽屉）
+- 文件：`/files?project_id={project_id}&file_id={id}`（文件中心高亮该行）
 
 ---
 
@@ -724,7 +831,7 @@ http://127.0.0.1:8000/api/v1/projects/
 |------|------|----------|
 | 200 / 201 | 成功 | 解析 `code === 0` |
 | 400 | 参数错误 | 展示 `message` / `errors` |
-| 401 | 未认证 | 清 token / 跳转登录 |
+| 401 | 未认证 / access 过期 | 若有 **refresh**，可先 `POST .../auth/token/refresh/` 换 **access** 并重试；仍失败再清 token、跳转登录 |
 | 403 | 无权限 | Toast |
 | 404 | 资源不存在 | 提示或跳转 |
 | 409 | 冲突 | 提示 |
@@ -747,6 +854,7 @@ http://127.0.0.1:8000/api/v1/projects/
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
+| v1.1 | 2026-05-13 | 同步实现：`POST auth/password/change/`；`PATCH users/me` 增加 `avatar`；`DELETE projects/{project_id}/members/{member_id}/`；`DELETE tasks/{id}/`；`GET tasks/{id}/`；成员列表 `data` 为数组及 `id` 字段；全局搜索返回字段与前端路由约定；JWT 401 刷新重试说明；`mime_type` 与删除项目成功体说明 |
 | v1.0 | 2026-05-07 | 初版：扫描 `frontend/src` 无真实调用；按页面+`database-design.md`+`frontend_development_doc.md` §6.3 推导接口与全局规则 |
 
 ---

@@ -1,38 +1,43 @@
 <template>
-  <div class="auth-page">
-    <div class="auth-card">
-      <div class="auth-card__brand">
-        <div class="auth-card__logo">PM</div>
-        <h1 class="auth-card__title">项目管理系统</h1>
-        <p class="auth-card__sub">
-          演示：<strong>demo</strong> 为平台超级管理员（可看全部项目）；<strong>zhangsan</strong> 等为普通用户内项目角色不同。密码均为
-          demo123。需先 <code>seed_demo</code>。
-        </p>
-      </div>
-      <el-form :model="form" label-position="top" class="auth-card__form" @submit.prevent="onSubmit">
-        <el-form-item label="用户名">
-          <el-input v-model="form.username" autocomplete="username" placeholder="用户名" />
-        </el-form-item>
-        <el-form-item label="密码">
-          <el-input
-            v-model="form.password"
-            type="password"
-            autocomplete="current-password"
-            placeholder="密码"
-            show-password
-          />
-        </el-form-item>
-        <el-button type="primary" class="auth-card__btn" native-type="submit" :loading="loading">
-          登录
-        </el-button>
-      </el-form>
-      <div class="auth-card__links">
-        <router-link to="/register">注册账号</router-link>
-        <span class="sep">|</span>
-        <span class="muted">忘记密码请联系管理员</span>
-      </div>
-    </div>
-  </div>
+  <AuthHeroLayout
+    brand-short="PM"
+    badge-text="智慧协作"
+    headline="工欲善其事，必先利其器"
+    subline="在这里统一管理项目、任务与文件；权限清晰、进度可追、操作留痕，让团队把心力放在交付本身。"
+    cta-label="注册账号"
+    :cta-route="{ name: 'register' }"
+  >
+    <el-form :model="form" label-position="top" class="auth-form-rivr" @submit.prevent="onSubmit">
+      <el-form-item label="用户名">
+        <el-input v-model="form.username" autocomplete="username" placeholder="用户名" size="large" />
+      </el-form-item>
+      <el-form-item label="密码">
+        <el-input
+          v-model="form.password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="密码"
+          size="large"
+          show-password
+        />
+      </el-form-item>
+      <button
+        type="submit"
+        class="mt-2 w-full rounded-full bg-[rgba(30,50,90,0.88)] py-3 text-[15px] font-normal text-white transition hover:bg-[rgba(30,50,90,1)] disabled:opacity-50"
+        :disabled="loading"
+      >
+        {{ loading ? '登录中…' : '登录' }}
+      </button>
+    </el-form>
+
+    <template #footer>
+      <RouterLink class="text-[rgba(30,50,90,0.75)] transition hover:text-[rgba(30,50,90,1)]" :to="{ name: 'register' }">
+        还没有账号？去注册
+      </RouterLink>
+      <span class="text-[#5E6470]/40">·</span>
+      <span class="text-[#5E6470]/70">忘记密码请联系管理员</span>
+    </template>
+  </AuthHeroLayout>
 </template>
 
 <script setup>
@@ -40,6 +45,7 @@ import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useAuthStore } from '@/stores/auth';
+import AuthHeroLayout from '@/components/Auth/AuthHeroLayout.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -70,81 +76,14 @@ async function onSubmit() {
 }
 </script>
 
-<style scoped lang="scss">
-@use '@/assets/styles/variables.scss' as *;
-
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: linear-gradient(135deg, $pm-primary-dark 0%, #2563eb 55%, $pm-primary-light 100%);
+<style scoped>
+.auth-form-rivr :deep(.el-form-item) {
+  margin-bottom: 12px;
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  background: #fff;
-  border-radius: $pm-radius-xl;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  padding: 36px 32px 28px;
-}
-
-.auth-card__brand {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.auth-card__logo {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 12px;
-  border-radius: 14px;
-  background: rgba(30, 58, 95, 0.08);
-  color: $pm-primary-dark;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  letter-spacing: 0.05em;
-}
-
-.auth-card__title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  color: $pm-text-main;
-}
-
-.auth-card__sub {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: $pm-text-sub;
-}
-
-.auth-card__btn {
-  width: 100%;
-  margin-top: 8px;
-}
-
-.auth-card__links {
-  margin-top: 20px;
-  text-align: center;
-  font-size: 13px;
-  color: $pm-text-sub;
-
-  a {
-    color: $pm-primary-light;
-  }
-
-  .sep {
-    margin: 0 8px;
-    color: $pm-border;
-  }
-
-  .muted {
-    color: $pm-text-weak;
+@media (min-width: 640px) {
+  .auth-form-rivr :deep(.el-form-item) {
+    margin-bottom: 18px;
   }
 }
 </style>

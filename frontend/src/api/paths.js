@@ -20,6 +20,7 @@ export const paths = {
   authRegister: () => apiUrl('auth/register/'),
   authLogout: () => apiUrl('auth/logout/'),
   tokenRefresh: () => apiUrl('auth/token/refresh/'),
+  authPasswordChange: () => apiUrl('auth/password/change/'),
   /** 默认 users/me；另一常见实现为 auth/me */
   usersMe: () => apiUrl(`${import.meta.env.VITE_PATH_ME || 'users/me'}/`),
   /** 默认 dashboard/summary；DRF 常见为 dashboard/stats */
@@ -28,6 +29,7 @@ export const paths = {
   projects: () => apiUrl('projects/'),
   projectDetail: (id) => apiUrl(`projects/${id}/`),
   projectMembers: (projectId) => apiUrl(`projects/${projectId}/members/`),
+  projectMemberDetail: (projectId, memberId) => apiUrl(`projects/${projectId}/members/${memberId}/`),
   projectInviteCandidates: (projectId) => apiUrl(`projects/${projectId}/invite-candidates/`),
   taskBoard: () => apiUrl('tasks/board/'),
   tasks: () => apiUrl('tasks/'),

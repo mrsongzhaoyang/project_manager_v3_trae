@@ -69,5 +69,10 @@ export const useProjectStore = defineStore('project', () => {
     await api.inviteProjectMemberApi(projectId, body);
   }
 
-  return { list, loading, fetchProjects, fetchDetail, getById, create, patchProject, inviteMember };
+  async function deleteProject(id) {
+    await api.deleteProjectApi(id);
+    list.value = list.value.filter((x) => Number(x.id) !== Number(id));
+  }
+
+  return { list, loading, fetchProjects, fetchDetail, getById, create, patchProject, inviteMember, deleteProject };
 });

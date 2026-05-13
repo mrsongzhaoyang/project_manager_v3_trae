@@ -180,7 +180,7 @@ Inter, system-ui, -apple-system, "Segoe UI", Roboto,
 - **高度**: 64px  
 - **左侧**: Logo + 系统名称  
 - **中间**: 主导航（可按角色裁剪）  
-- **右侧**: 搜索、通知（红点）、用户菜单  
+- **右侧**: **全局搜索**（`GET /api/v1/search/`，回车后弹层展示项目/任务/文件分组结果；点击跳转项目详情、任务看板 `?project_id=&open_task=`、文件中心 `?project_id=&file_id=`）、通知（红点）、用户菜单  
 
 ### 3.5 侧边栏设计
 
@@ -362,6 +362,7 @@ Inter, system-ui, -apple-system, "Segoe UI", Roboto,
 - **顶部**: 搜索 + 新建项目  
 - **列表**: 项目卡片网格（lg 3 列 / md 2 列 / sm 1 列）  
 - **卡片信息**: 名称、描述、状态标签、成员头像  
+- **详情**: 超管可 **删除项目**；超管或项目管理员可 **查看成员**；超管可调整成员项目角色；超管或项目管理员可 **移出成员**（接口见 `api-documentation.md` §3.4）。  
 
 ### 5.4 任务管理页面（看板）
 
@@ -379,12 +380,15 @@ Inter, system-ui, -apple-system, "Segoe UI", Roboto,
 
 - **布局**: 多列看板；窄屏**横向滚动**或改为列表视图（产品二选一，需在实现前定下）  
 - **卡片**: 可拖拽；拖拽过程显示占位符  
+- **深链**: 支持路由查询参数 **`project_id`**、**`open_task`**，从全局搜索等入口打开指定任务编辑抽屉（`TaskBoard.vue` + `TaskEditDrawer.vue`）。  
+- **删除**: 编辑抽屉内可调用 **`DELETE /api/v1/tasks/{id}/`**（与 `api-documentation.md` §3.5 一致）。  
 
 ### 5.5 文件中心页面
 
-- **顶部**: 项目选择 + 上传 + 搜索  
+- **顶部**: 项目选择 + **关联任务（可选，上传时写入 `task_id`）** + 上传 + 搜索  
 - **左侧**: 分类树  
-- **右侧**: 文件列表 + 预览  
+- **右侧**: 文件列表 + **预览**（图片 `image/*`、PDF 走下载流 `blob` + `URL.createObjectURL`；其它类型提示下载；见 `FileCenter.vue`）  
+- **深链**: 支持 **`?project_id=`**、**`?file_id=`** 高亮对应行（从全局搜索跳转）。  
 
 ### 5.6 活动日志页面
 
@@ -438,8 +442,9 @@ src/
 │   │   └── Search.vue
 │   ├── Task/
 │   │   ├── TaskCard.vue
-│   │   ├── TaskBoard.vue      # 看板 UI（拖拽区等）
-│   │   └── TaskForm.vue
+│   │   ├── TaskBoard.vue      # 看板 UI（拖拽、open_task 深链）
+│   │   ├── TaskEditDrawer.vue # 编辑/删除任务、评论
+│   │   └── TaskForm.vue       # 若与脚手架模板并存可逐步收敛
 │   ├── File/
 │   │   ├── FileList.vue
 │   │   ├── FileUpload.vue
@@ -462,6 +467,10 @@ src/
 │   ├── Log/
 │   │   └── ActivityLogPage.vue
 │   └── Profile.vue
+├── api/                   # HTTP 与路径（本仓库实现）
+│   ├── client.js          # Axios 实例：统一信封、401 时 refresh 队列与重试
+│   ├── paths.js           # `/api/v1/...` 路径片段
+│   └── services.js        # 业务 API 封装
 ├── stores/                # Pinia，见 §7.1
 │   ├── auth.js
 │   ├── project.js
@@ -469,8 +478,7 @@ src/
 │   ├── file.js
 │   └── log.js
 ├── utils/
-│   ├── axios.js
-│   ├── permission.js
+│   ├── permission.js      # 或 projectRbac 等（以仓库为准）
 │   ├── format.js
 │   └── storage.js
 ├── router/
@@ -483,10 +491,12 @@ src/
 
 - **API 前缀**: 与本仓库后端及 `api-documentation.md` 一致，固定为 **`/api/v1/`**（环境变量 **`VITE_API_PREFIX=/api/v1`**，可省略则默认如此）。**不要**与无版本号 `/api/…` 混用。  
 - **Base URL**: 使用环境变量 **`VITE_API_BASE_URL`** 指向站点根（**不含** `/api` 或 `/api/v1`），开发环境可留空并走 Vite 代理避免跨域。  
-- **响应结构**: 与后端统一约定（如 `{ code, data, message }`）；Axios 拦截器集中处理成功/失败分支。  
-- **401 / 403**: 401 清理登录态并跳转登录；403 提示无权限（可用统一 Toast）。  
+- **响应结构**: 与后端统一约定（如 `{ code, data, message }`）；在 `src/api/client.js` 的响应拦截器中解包 **`data`**，业务错误抛出带 `message` 的 `Error`。  
+- **JWT 与 401**: 当存在 **`refresh`** 令牌且请求非登录/注册/刷新本身时，收到 **401** 应先调用 **`POST /api/v1/auth/token/refresh/`**（裸 Axios，避免递归）换取新 **`access`**，将等待中的请求排队后**重试原请求**；刷新仍失败再 **`clearTokens`** 并跳转登录（实现见 `src/api/client.js`）。  
+- **403**: 提示无权限（可用统一 Toast）；**勿**与 access 过期混淆。  
+- **个人中心**: `GET/PATCH /api/v1/users/me/`（`PATCH` 支持 `display_name`、`email`、`avatar`）；修改密码为 **`POST /api/v1/auth/password/change/`**（`old_password` / `new_password`），详见 `api-documentation.md` §3.1、§3.2。  
 - **Loading**: 列表/表单提交使用局部 loading；避免全局遮罩滥用。  
-- **鉴权存储**: 优先与后端约定 **httpOnly Cookie** 或 **内存 + 短期令牌**；若必须 `localStorage`，需明确 XSS 防护责任与 CSP 策略（由安全/后端协同）。  
+- **鉴权存储**: 当前实现为 **`localStorage`** 存 access/refresh（`client.js` 常量键名）；生产须评估 XSS 与 CSP。若改为 **httpOnly Cookie**，需同步改造 `client.js` 与登录流。  
 
 ### 6.4 图标与静态资源
 
@@ -536,7 +546,7 @@ src/
 
 #### 阶段10: 个人中心与通知 (2-3天)
 
-- 个人信息、消息通知、细节打磨  
+- 个人信息（含头像 URL）、**修改密码**、消息通知、细节打磨  
 
 #### 阶段11: 测试与优化 (3-5天)
 
@@ -648,6 +658,6 @@ npm run build
 
 | 项 | 内容 |
 |----|------|
-| **文档版本** | v1.1 |
+| **文档版本** | v1.2 |
 | **适用项目** | 项目管理系统（前端） |
-| **修订说明** | 统一设计/组件字号规则；补充响应式、z-index、接口与鉴权、测试与部署要点；修正 Store 命名与页面/组件目录约定 |
+| **修订说明** | **v1.2（2026-05-13）**：与根目录 `api-documentation.md` v1.1 对齐——补充 `src/api/`（`client.js` / `paths.js` / `services.js`）、JWT 在 401 时 refresh 并重试、`users/me` 的 `avatar` 与 `POST auth/password/change/`、顶栏全局搜索与路由深链、文件中心上传 `task_id` 与预览、任务编辑抽屉与删除；§6.2 项目结构同步本仓库。**v1.1**：统一设计/组件字号规则；补充响应式、z-index、接口与鉴权、测试与部署要点；修正 Store 命名与页面/组件目录约定。 |

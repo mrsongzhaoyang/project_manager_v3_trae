@@ -11,6 +11,8 @@ function normalizeFile(f) {
     uploadedAt: api.formatDateTime(f.uploaded_at),
     category: f.category_name || '—',
     categoryId: f.category_id,
+    mimeType: f.mime_type || '',
+    taskId: f.task_id ?? null,
   };
 }
 

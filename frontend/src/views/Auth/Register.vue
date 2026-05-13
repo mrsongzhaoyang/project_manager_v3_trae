@@ -1,33 +1,49 @@
 <template>
-  <div class="auth-page">
-    <div class="auth-card">
-      <div class="auth-card__brand">
-        <div class="auth-card__logo">PM</div>
-        <h1 class="auth-card__title">注册账号</h1>
-        <p class="auth-card__sub">调用 <code>POST /api/v1/auth/register/</code></p>
-      </div>
-      <el-form :model="form" label-position="top" @submit.prevent="onSubmit">
-        <el-form-item label="用户名">
-          <el-input v-model="form.username" autocomplete="username" />
-        </el-form-item>
+  <AuthHeroLayout
+    dense
+    brand-short="PM"
+    badge-text="开启协作"
+    headline="千里之行，始于足下"
+    subline="注册后即可加入项目；任务、文件与日志可追溯。"
+    cta-label="已有账号，去登录"
+    :cta-route="{ name: 'login' }"
+  >
+    <el-form :model="form" label-position="top" class="auth-form-rivr auth-form-register" @submit.prevent="onSubmit">
+      <el-form-item label="用户名">
+        <el-input v-model="form.username" autocomplete="username" placeholder="登录名" />
+      </el-form-item>
+      <div class="register-grid-2">
         <el-form-item label="显示姓名（可选）">
-          <el-input v-model="form.display_name" autocomplete="name" />
+          <el-input v-model="form.display_name" autocomplete="name" placeholder="展示名" />
         </el-form-item>
         <el-form-item label="邮箱">
-          <el-input v-model="form.email" autocomplete="email" />
+          <el-input v-model="form.email" autocomplete="email" placeholder="邮箱" />
         </el-form-item>
-        <el-form-item label="密码">
-          <el-input v-model="form.password" type="password" autocomplete="new-password" show-password />
-        </el-form-item>
-        <el-button type="primary" class="auth-card__btn" native-type="submit" :loading="loading">
-          注册
-        </el-button>
-      </el-form>
-      <div class="auth-card__links">
-        <router-link to="/login">已有账号？去登录</router-link>
       </div>
-    </div>
-  </div>
+      <el-form-item label="密码">
+        <el-input
+          v-model="form.password"
+          type="password"
+          autocomplete="new-password"
+          placeholder="至少 1 位（演示）"
+          show-password
+        />
+      </el-form-item>
+      <button
+        type="submit"
+        class="mt-0.5 w-full rounded-full bg-[rgba(30,50,90,0.88)] py-2.5 text-[14px] font-normal text-white transition hover:bg-[rgba(30,50,90,1)] disabled:opacity-50 sm:py-3 sm:text-[15px]"
+        :disabled="loading"
+      >
+        {{ loading ? '提交中…' : '注册' }}
+      </button>
+    </el-form>
+
+    <template #footer>
+      <RouterLink class="text-[rgba(30,50,90,0.75)] transition hover:text-[rgba(30,50,90,1)]" :to="{ name: 'login' }">
+        返回登录
+      </RouterLink>
+    </template>
+  </AuthHeroLayout>
 </template>
 
 <script setup>
@@ -35,6 +51,7 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useAuthStore } from '@/stores/auth';
+import AuthHeroLayout from '@/components/Auth/AuthHeroLayout.vue';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -60,8 +77,14 @@ async function onSubmit() {
       email: form.email.trim(),
       display_name: form.display_name.trim(),
     });
-    ElMessage.success('注册成功，请登录');
-    router.push({ name: 'login' });
+    const okLogin = await auth.login(form.username.trim(), form.password);
+    if (!okLogin) {
+      ElMessage.success('注册成功，请登录');
+      router.push({ name: 'login' });
+      return;
+    }
+    ElMessage.success('注册成功，已自动登录');
+    router.push({ name: 'dashboard' });
   } catch (e) {
     ElMessage.error(e.message || '注册失败');
   } finally {
@@ -70,70 +93,38 @@ async function onSubmit() {
 }
 </script>
 
-<style scoped lang="scss">
-@use '@/assets/styles/variables.scss' as *;
-
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: linear-gradient(135deg, $pm-primary-dark 0%, #2563eb 55%, $pm-primary-light 100%);
+<style scoped>
+.register-grid-2 {
+  display: grid;
+  gap: 0 12px;
+  grid-template-columns: 1fr;
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  background: #fff;
-  border-radius: $pm-radius-xl;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  padding: 36px 32px 28px;
-}
-
-.auth-card__brand {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
-.auth-card__logo {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 12px;
-  border-radius: 14px;
-  background: rgba(30, 58, 95, 0.08);
-  color: $pm-primary-dark;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.auth-card__title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  color: $pm-text-main;
-}
-
-.auth-card__sub {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: $pm-text-sub;
-}
-
-.auth-card__btn {
-  width: 100%;
-  margin-top: 8px;
-}
-
-.auth-card__links {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 13px;
-
-  a {
-    color: $pm-primary-light;
+@media (min-width: 480px) {
+  .register-grid-2 {
+    grid-template-columns: 1fr 1fr;
   }
+}
+
+.auth-form-register :deep(.el-form-item) {
+  margin-bottom: 6px;
+}
+
+@media (min-width: 640px) {
+  .auth-form-register :deep(.el-form-item) {
+    margin-bottom: 10px;
+  }
+}
+
+.auth-form-register :deep(.el-form-item__label) {
+  font-size: 12px;
+  line-height: 1.3;
+  padding-bottom: 2px !important;
+}
+
+.auth-form-register :deep(.el-input__wrapper) {
+  min-height: 36px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 </style>

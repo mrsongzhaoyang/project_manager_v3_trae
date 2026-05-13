@@ -45,16 +45,37 @@ class RegisterSerializer(serializers.Serializer):
 class UserMeUpdateSerializer(serializers.Serializer):
     display_name = serializers.CharField(required=False, allow_blank=True, max_length=64)
     email = serializers.EmailField(required=False, allow_blank=True)
+    avatar = serializers.CharField(required=False, allow_blank=True, max_length=512)
 
     def update(self, instance, validated_data):
         if 'email' in validated_data:
             instance.email = validated_data['email']
             instance.save()
-        if 'display_name' in validated_data:
+        if 'display_name' in validated_data or 'avatar' in validated_data:
             profile, _ = UserProfile.objects.get_or_create(user=instance)
-            profile.display_name = validated_data['display_name']
+            if 'display_name' in validated_data:
+                profile.display_name = validated_data['display_name']
+            if 'avatar' in validated_data:
+                profile.avatar = validated_data['avatar'] or ''
             profile.save()
         return instance
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    old_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, min_length=1)
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        if not user.check_password(attrs['old_password']):
+            raise serializers.ValidationError({'old_password': '原密码不正确'})
+        return attrs
+
+    def save(self):
+        user = self.context['request'].user
+        user.set_password(self.validated_data['new_password'])
+        user.save(update_fields=['password'])
+        return user
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):

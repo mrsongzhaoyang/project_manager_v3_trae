@@ -212,3 +212,40 @@ class ProjectMemberListCreateView(APIView):
             ok(ProjectMemberSerializer(pm).data),
             status=201 if created else 200,
         )
+
+
+class ProjectMemberDestroyView(APIView):
+    """移出项目成员（按 ProjectMember 主键）。"""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, project_id, member_id):
+        project = get_object_or_404(
+            accessible_projects_queryset(request.user),
+            pk=project_id,
+        )
+        if not (
+            is_platform_super_admin(request.user)
+            or is_project_admin(request.user, project)
+        ):
+            raise PermissionDenied('仅超级管理员或项目管理员可移除成员')
+        pm = get_object_or_404(ProjectMember, pk=member_id, project_id=project_id)
+        if pm.user_id == request.user.id:
+            raise PermissionDenied('不能移出自己')
+        if (
+            not is_platform_super_admin(request.user)
+            and project.owner_id
+            and pm.user_id == project.owner_id
+        ):
+            raise PermissionDenied('不能移出项目负责人')
+        u = pm.user
+        prof = getattr(u, 'profile', None)
+        label = (prof.display_name if prof and prof.display_name else '') or u.username
+        record_activity(
+            actor=request.user,
+            project=project,
+            log_type=ActivityLog.LT_PROJECT,
+            action=f'已将成员「{label}」（{u.username}）移出项目',
+        )
+        pm.delete()
+        return Response(ok({}, message='已移出'), status=status.HTTP_200_OK)

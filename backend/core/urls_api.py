@@ -4,6 +4,7 @@ from django.urls import path
 from accounts.views import (
     LoginView,
     LogoutView,
+    PasswordChangeView,
     RegisterView,
     TokenRefreshWrappedView,
     UserMeView,
@@ -32,6 +33,7 @@ from projects.views_api import (
     ProjectDetailView,
     ProjectInviteCandidatesView,
     ProjectListCreateView,
+    ProjectMemberDestroyView,
     ProjectMemberListCreateView,
 )
 from tasks.views_api import (
@@ -46,6 +48,7 @@ urlpatterns = [
     path('auth/login/', LoginView.as_view()),
     path('auth/logout/', LogoutView.as_view()),
     path('auth/token/refresh/', TokenRefreshWrappedView.as_view()),
+    path('auth/password/change/', PasswordChangeView.as_view()),
     path('users/me/', UserMeView.as_view()),
     path('admin/permission-catalog/', AdminPermissionCatalogView.as_view()),
     path('admin/users/', AdminUserListView.as_view()),
@@ -55,6 +58,7 @@ urlpatterns = [
     path('projects/<int:pk>/', ProjectDetailView.as_view()),
     path('projects/<int:project_id>/invite-candidates/', ProjectInviteCandidatesView.as_view()),
     path('projects/<int:project_id>/members/', ProjectMemberListCreateView.as_view()),
+    path('projects/<int:project_id>/members/<int:member_id>/', ProjectMemberDestroyView.as_view()),
     path('tasks/board/', TaskBoardView.as_view()),
     path('tasks/', TaskListCreateView.as_view()),
     path('tasks/<int:pk>/', TaskDetailView.as_view()),

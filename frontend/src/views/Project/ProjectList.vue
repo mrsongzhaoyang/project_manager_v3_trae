@@ -202,11 +202,18 @@ async function submitProject() {
   --proj-accent: #{$pm-primary-light};
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.35) !important;
-  background: linear-gradient(155deg, #ffffff 0%, #f8fafc 55%, #f1f5f9 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.75) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.52) 45%,
+    rgba(255, 255, 255, 0.38) 100%
+  ) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   box-shadow:
-    0 1px 2px rgba(30, 58, 95, 0.05),
-    0 6px 20px rgba(30, 58, 95, 0.06) !important;
+    0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+    0 12px 40px rgba(30, 50, 90, 0.1) !important;
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -215,9 +222,9 @@ async function submitProject() {
   &:hover {
     transform: translateY(-3px);
     box-shadow:
-      0 4px 12px rgba(30, 58, 95, 0.08),
-      0 16px 40px rgba(30, 58, 95, 0.1) !important;
-    border-color: rgba(59, 130, 246, 0.35) !important;
+      0 0 0 1px rgba(59, 91, 219, 0.2) inset,
+      0 20px 50px rgba(30, 50, 90, 0.12) !important;
+    border-color: rgba(59, 91, 219, 0.25) !important;
   }
 
   &--planning {
@@ -239,7 +246,7 @@ async function submitProject() {
   top: 0;
   bottom: 0;
   width: 4px;
-  background: linear-gradient(180deg, var(--proj-accent), rgba(30, 58, 95, 0.35));
+  background: linear-gradient(180deg, var(--proj-accent), rgba(30, 50, 90, 0.25));
   border-radius: 0 2px 2px 0;
 }
 
@@ -256,7 +263,7 @@ async function submitProject() {
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(30, 58, 95, 0.1));
+  background: linear-gradient(135deg, rgba(59, 91, 219, 0.18), rgba(30, 50, 90, 0.08));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -313,7 +320,7 @@ async function submitProject() {
 .proj-card__foot {
   margin-top: 16px;
   padding: 14px 8px 0 8px;
-  border-top: 1px dashed rgba(148, 163, 184, 0.5);
+  border-top: 1px dashed rgba(30, 50, 90, 0.12);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
