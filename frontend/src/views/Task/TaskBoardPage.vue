@@ -4,7 +4,7 @@
       <div>
         <h1 class="page-title">任务管理</h1>
         <p class="page-sub">
-          选择项目后展示看板；可按<strong>负责人</strong>（登录名或显示名模糊）与<strong>截止日期区间</strong>筛选（仅展示截止日在所选范围内、且已填截止日的任务）。
+          选择项目后可切换<strong>看板</strong>与<strong>甘特</strong>；筛选仍按<strong>负责人</strong>（登录名或显示名模糊）与<strong>截止日期区间</strong>（仅含已填截止日且在区间内的任务）。新建任务须填写开始日与截止日。
         </p>
         <div v-if="taskStore.boardProjectId != null" class="filter-bar">
           <el-input
@@ -28,6 +28,14 @@
         </div>
       </div>
       <div class="toolbar__right">
+        <el-radio-group
+          v-model="boardViewMode"
+          size="default"
+          :disabled="taskStore.boardProjectId == null"
+        >
+          <el-radio-button value="board">看板</el-radio-button>
+          <el-radio-button value="gantt">甘特图</el-radio-button>
+        </el-radio-group>
         <el-select
           v-model="taskStore.boardProjectId"
           placeholder="选择项目"
@@ -42,6 +50,13 @@
           />
         </el-select>
         <el-button
+          :disabled="taskStore.boardProjectId == null"
+          :loading="exportLoading"
+          @click="exportTasks"
+        >
+          导出 CSV
+        </el-button>
+        <el-button
           v-if="canCreateHere"
           type="primary"
           :disabled="taskStore.boardProjectId == null"
@@ -52,7 +67,19 @@
       </div>
     </div>
     <el-skeleton v-if="taskStore.loading && !taskStore.tasks.length" :rows="4" animated />
-    <TaskBoard v-else :open-task-id="openTaskId" @consumed-open-task="onConsumedOpenTask" />
+    <template v-else>
+      <TaskBoard
+        v-show="boardViewMode === 'board'"
+        ref="taskBoardRef"
+        :open-task-id="openTaskId"
+        @consumed-open-task="onConsumedOpenTask"
+      />
+      <TaskGanttChart
+        v-show="boardViewMode === 'gantt'"
+        :tasks="taskStore.filteredTasks"
+        @edit="onGanttEdit"
+      />
+    </template>
 
     <el-dialog
       v-model="taskDialogVisible"
@@ -61,7 +88,7 @@
       destroy-on-close
       @opened="onTaskDialogOpened"
     >
-      <p class="dialog-tip">负责人须为<strong>当前项目内成员</strong>，并须填写截止日期。</p>
+      <p class="dialog-tip">负责人须为<strong>当前项目内成员</strong>，并须填写开始日与截止日期。</p>
       <el-form :model="taskForm" label-width="100px">
         <el-form-item label="标题" required>
           <el-input v-model="taskForm.title" placeholder="任务标题" />
@@ -81,6 +108,15 @@
               :value="m.user_id"
             />
           </el-select>
+        </el-form-item>
+        <el-form-item label="开始日期" required>
+          <el-date-picker
+            v-model="taskForm.start_date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择日期"
+            style="width: 100%"
+          />
         </el-form-item>
         <el-form-item label="截止日期" required>
           <el-date-picker
@@ -112,6 +148,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import TaskBoard from '@/components/Task/TaskBoard.vue';
+import TaskGanttChart from '@/components/Task/TaskGanttChart.vue';
 import * as api from '@/api/services';
 import { useAuthStore } from '@/stores/auth';
 import { useTaskStore } from '@/stores/task';
@@ -123,6 +160,27 @@ const router = useRouter();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 const auth = useAuthStore();
+
+const boardViewMode = ref('board');
+const taskBoardRef = ref(null);
+const exportLoading = ref(false);
+
+watch(
+  () => ({
+    pid: taskStore.boardProjectId,
+    aq: taskStore.boardAssigneeQ,
+    df: taskStore.boardDueRange?.[0],
+    dt: taskStore.boardDueRange?.[1],
+  }),
+  ({ pid }) => {
+    if (pid != null && pid !== '') {
+      taskStore.fetchBoard(pid);
+    } else {
+      taskStore.fetchBoard('');
+    }
+  },
+  { immediate: true, deep: true },
+);
 
 const openTaskId = computed(() => {
   const v = route.query.open_task;
@@ -156,6 +214,24 @@ const currentProject = computed(() => {
 
 const canCreateHere = computed(() => canWorkOnProject(currentProject.value, auth.user));
 
+function onGanttEdit(task) {
+  taskBoardRef.value?.openEdit(task);
+}
+
+async function exportTasks() {
+  const pid = taskStore.boardProjectId;
+  if (pid == null) return;
+  exportLoading.value = true;
+  try {
+    await api.exportTasksCsv(pid, taskStore.boardRequestParams());
+    ElMessage.success('已开始下载');
+  } catch (e) {
+    ElMessage.error(e.message || '导出失败');
+  } finally {
+    exportLoading.value = false;
+  }
+}
+
 function resetBoardFilters() {
   taskStore.clearBoardFilters();
 }
@@ -169,6 +245,7 @@ const taskForm = reactive({
   title: '',
   priority: 'medium',
   assignee_id: null,
+  start_date: '',
   due_date: '',
 });
 
@@ -182,6 +259,7 @@ async function onTaskDialogOpened() {
   const pid = taskStore.boardProjectId;
   memberOptions.value = [];
   taskForm.assignee_id = null;
+  taskForm.start_date = '';
   taskForm.due_date = '';
   if (pid == null) return;
   membersLoading.value = true;
@@ -201,6 +279,7 @@ function openCreateTask() {
   taskForm.title = '';
   taskForm.priority = 'medium';
   taskForm.assignee_id = null;
+  taskForm.start_date = '';
   taskForm.due_date = '';
   taskDialogVisible.value = true;
 }
@@ -212,6 +291,10 @@ async function submitTask() {
   }
   if (taskForm.assignee_id == null) {
     ElMessage.warning('请选择负责人（须为本项目成员）');
+    return;
+  }
+  if (!taskForm.start_date) {
+    ElMessage.warning('请选择开始日期');
     return;
   }
   if (!taskForm.due_date) {
@@ -228,6 +311,7 @@ async function submitTask() {
       status: 'todo',
       priority: taskForm.priority,
       assignee_id: taskForm.assignee_id,
+      start_date: taskForm.start_date,
       due_date: taskForm.due_date,
     });
     taskDialogVisible.value = false;

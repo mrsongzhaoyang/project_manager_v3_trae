@@ -64,6 +64,16 @@
                 />
               </el-select>
             </el-form-item>
+            <el-form-item label="开始日期" required>
+              <el-date-picker
+                v-model="form.start_date"
+                type="date"
+                value-format="YYYY-MM-DD"
+                placeholder="选择日期"
+                style="width: 100%"
+                clearable
+              />
+            </el-form-item>
             <el-form-item label="截止日期" required>
               <el-date-picker
                 v-model="form.due_date"
@@ -120,6 +130,7 @@ const form = reactive({
   status: 'todo',
   priority: 'medium',
   assignee_id: null,
+  start_date: '',
   due_date: '',
 });
 
@@ -139,6 +150,7 @@ function applyFromDetail(raw) {
   form.status = raw.status || 'todo';
   form.priority = raw.priority || 'medium';
   form.assignee_id = raw.assignee_id ?? null;
+  form.start_date = raw.start_date ? String(raw.start_date).slice(0, 10) : '';
   form.due_date = raw.due_date ? String(raw.due_date).slice(0, 10) : '';
 }
 
@@ -173,6 +185,7 @@ async function loadAll() {
       status: props.task.status,
       priority: props.task.priorityValue || 'medium',
       assignee_id: props.task.assigneeId,
+      start_date: props.task.startRaw || '',
       due_date: props.task.dueRaw || '',
     });
     await loadMembers();
@@ -200,6 +213,10 @@ async function saveTask() {
     ElMessage.warning('请选择负责人');
     return;
   }
+  if (!form.start_date) {
+    ElMessage.warning('请选择开始日期');
+    return;
+  }
   if (!form.due_date) {
     ElMessage.warning('请选择截止日期');
     return;
@@ -212,6 +229,7 @@ async function saveTask() {
       status: form.status,
       priority: form.priority,
       assignee_id: form.assignee_id,
+      start_date: form.start_date || null,
       due_date: form.due_date,
     });
     ElMessage.success('已保存');

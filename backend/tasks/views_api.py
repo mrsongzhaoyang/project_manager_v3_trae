@@ -1,4 +1,8 @@
+import csv
+from io import StringIO
+
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -20,6 +24,17 @@ _COLUMN_TITLES = {
     'done': '已完成',
     'closed': '已关闭',
 }
+
+_CSV_STATUS = _COLUMN_TITLES
+_CSV_PRIORITY = {'high': '高', 'medium': '中', 'low': '低'}
+
+
+def _assignee_csv_label(task):
+    if not task.assignee_id:
+        return ''
+    u = task.assignee
+    p = getattr(u, 'profile', None)
+    return (p.display_name if p and p.display_name else None) or u.username
 
 
 def _tasks_for_user(user):
@@ -77,6 +92,65 @@ class TaskBoardView(APIView):
                 'tasks': TaskSerializer(qs, many=True).data,
             })
         return Response(ok({'project_id': int(pid), 'columns': columns}))
+
+
+class TaskExportCsvView(APIView):
+    """导出当前项目任务为 CSV，筛选与看板一致（负责人关键字 + 截止日期区间）。"""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        pid = request.query_params.get('project_id')
+        if not pid:
+            return Response(
+                {'code': 40001, 'message': '缺少 project_id', 'data': {}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        project = get_object_or_404(Project, pk=pid)
+        if not can_access_project(request.user, project):
+            return Response(
+                {'code': 40301, 'message': '无权访问该项目', 'data': {}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        qs = (
+            Task.objects.filter(project_id=pid)
+            .select_related('assignee', 'assignee__profile')
+            .order_by('status', 'sort_order', 'id')
+        )
+        qs = _apply_board_filters(qs, request)
+        buf = StringIO()
+        w = csv.writer(buf)
+        w.writerow(
+            [
+                'id',
+                'title',
+                'status',
+                'priority',
+                'assignee',
+                'start_date',
+                'due_date',
+                'comments_count',
+                'attachments_count',
+            ],
+        )
+        for t in qs:
+            w.writerow(
+                [
+                    t.id,
+                    t.title,
+                    _CSV_STATUS.get(t.status, t.status),
+                    _CSV_PRIORITY.get(t.priority, t.priority),
+                    _assignee_csv_label(t),
+                    t.start_date.isoformat() if t.start_date else '',
+                    t.due_date.isoformat() if t.due_date else '',
+                    t.comments_count,
+                    t.attachments_count,
+                ],
+            )
+        payload = '\ufeff' + buf.getvalue()
+        resp = HttpResponse(payload.encode('utf-8'), content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="tasks_project_{pid}.csv"'
+        return resp
 
 
 class TaskListCreateView(generics.ListCreateAPIView):

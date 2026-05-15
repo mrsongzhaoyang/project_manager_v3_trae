@@ -49,7 +49,7 @@ export const useProjectStore = defineStore('project', () => {
       name: payload.name,
       description: payload.description || '',
       status: payload.status || 'planning',
-      project_admin_user_id: payload.project_admin_user_id,
+      project_admin_username: (payload.project_admin_username || '').trim(),
     };
     const raw = await api.createProjectApi(body);
     const item = normalizeProject(raw);

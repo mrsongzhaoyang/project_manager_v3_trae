@@ -68,6 +68,8 @@ function mapDetailToBoardTask(raw) {
     assigneeId: raw.assignee_id ?? null,
     dueDate: api.formatDateOnly(raw.due_date) || '—',
     dueRaw: raw.due_date ? String(raw.due_date).slice(0, 10) : '',
+    startDate: api.formatDateOnly(raw.start_date) || '—',
+    startRaw: raw.start_date ? String(raw.start_date).slice(0, 10) : '',
     comments: raw.comments_count ?? 0,
     attachments: raw.attachments_count ?? 0,
   };
@@ -87,23 +89,6 @@ async function onEditDeleted() {
   editTask.value = null;
   await taskStore.refreshBoard();
 }
-
-watch(
-  () => ({
-    pid: taskStore.boardProjectId,
-    aq: taskStore.boardAssigneeQ,
-    df: taskStore.boardDueRange?.[0],
-    dt: taskStore.boardDueRange?.[1],
-  }),
-  ({ pid }) => {
-    if (pid != null && pid !== '') {
-      taskStore.fetchBoard(pid);
-    } else {
-      taskStore.fetchBoard('');
-    }
-  },
-  { immediate: true, deep: true },
-);
 
 watch(
   () => ({
@@ -146,6 +131,8 @@ async function onDrop(status, e) {
     ElMessage.error(err.message || '更新任务状态失败');
   }
 }
+
+defineExpose({ openEdit });
 </script>
 
 <style scoped lang="scss">

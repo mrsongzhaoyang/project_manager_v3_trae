@@ -32,6 +32,7 @@ export const paths = {
   projectMemberDetail: (projectId, memberId) => apiUrl(`projects/${projectId}/members/${memberId}/`),
   projectInviteCandidates: (projectId) => apiUrl(`projects/${projectId}/invite-candidates/`),
   taskBoard: () => apiUrl('tasks/board/'),
+  tasksExport: () => apiUrl('tasks/export/'),
   tasks: () => apiUrl('tasks/'),
   taskDetail: (id) => apiUrl(`tasks/${id}/`),
   taskComments: (taskId) => apiUrl(`tasks/${taskId}/comments/`),

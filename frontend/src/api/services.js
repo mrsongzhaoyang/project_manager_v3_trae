@@ -95,6 +95,34 @@ export async function fetchTaskBoard(projectId, params = {}) {
   return data;
 }
 
+/** 与看板相同筛选参数；返回 CSV 文件流并触发浏览器下载 */
+export async function exportTasksCsv(projectId, filters = {}) {
+  const res = await http.get(paths.tasksExport(), {
+    params: { project_id: projectId, ...filters },
+    responseType: 'blob',
+  });
+  const blob = res.data;
+  if (blob instanceof Blob && blob.type && blob.type.includes('application/json')) {
+    const text = await blob.text();
+    let msg = '导出失败';
+    try {
+      const j = JSON.parse(text);
+      msg = j.message || j.detail || msg;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(typeof msg === 'string' ? msg : '导出失败');
+  }
+  const url = window.URL.createObjectURL(new Blob([blob]));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tasks_project_${projectId}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export async function fetchTaskDetail(id) {
   const { data } = await http.get(paths.taskDetail(id));
   return data;

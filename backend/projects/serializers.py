@@ -135,9 +135,10 @@ class ProjectMemberCreateSerializer(serializers.Serializer):
 
 
 class ProjectCreateSerializer(serializers.ModelSerializer):
-    """仅超级管理员创建项目；须指定项目管理员用户。"""
+    """仅超级管理员创建项目；须指定项目管理员（登录用户名或唯一显示姓名）。"""
 
-    project_admin_user_id = serializers.IntegerField(write_only=True)
+    project_admin_username = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    project_admin_user_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
     member_names = serializers.SerializerMethodField()
     my_project_role = serializers.SerializerMethodField()
 
@@ -145,7 +146,8 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
         model = Project
         fields = (
             'id', 'name', 'description', 'status', 'member_count', 'member_names',
-            'my_project_role', 'owner_id', 'created_at', 'updated_at', 'project_admin_user_id',
+            'my_project_role', 'owner_id', 'created_at', 'updated_at',
+            'project_admin_username', 'project_admin_user_id',
         )
         read_only_fields = (
             'id', 'member_count', 'member_names', 'my_project_role',
@@ -158,14 +160,45 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
     def get_my_project_role(self, obj):
         return my_project_role_for_request(obj, self.context.get('request'))
 
-    def validate_project_admin_user_id(self, uid):
-        if not User.objects.filter(pk=uid).exists():
-            raise serializers.ValidationError('用户不存在')
-        return uid
+    def validate(self, attrs):
+        un = (attrs.get('project_admin_username') or '').strip()
+        uid = attrs.get('project_admin_user_id')
+        if un and uid is not None:
+            raise serializers.ValidationError(
+                '请只填写「项目管理员」或「用户 ID」其中一种方式。',
+            )
+        if not un and uid is None:
+            raise serializers.ValidationError(
+                {'project_admin_username': '请填写项目管理员（登录用户名或系统中唯一的显示姓名）。'},
+            )
+        user = None
+        if un:
+            user = User.objects.filter(username__iexact=un).first()
+            if not user:
+                profiles = list(
+                    UserProfile.objects.filter(display_name__iexact=un).select_related('user'),
+                )
+                if len(profiles) == 1:
+                    user = profiles[0].user
+                elif len(profiles) > 1:
+                    raise serializers.ValidationError(
+                        {'project_admin_username': '存在多个相同显示名的用户，请改用登录用户名。'},
+                    )
+                else:
+                    raise serializers.ValidationError(
+                        {'project_admin_username': '未找到该用户：请填写登录用户名，或系统中唯一的显示姓名。'},
+                    )
+        else:
+            user = User.objects.filter(pk=uid).first()
+            if not user:
+                raise serializers.ValidationError({'project_admin_user_id': '用户不存在'})
+        attrs.pop('project_admin_username', None)
+        attrs.pop('project_admin_user_id', None)
+        attrs['_admin_user'] = user
+        return attrs
 
     def create(self, validated_data):
-        admin_uid = validated_data.pop('project_admin_user_id')
-        admin_user = User.objects.get(pk=admin_uid)
+        admin_user = validated_data.pop('_admin_user')
         validated_data['owner'] = admin_user
         project = Project.objects.create(
             name=validated_data['name'],

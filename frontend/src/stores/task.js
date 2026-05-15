@@ -23,6 +23,8 @@ function normalizeTask(t) {
     assigneeId: t.assignee_id ?? null,
     dueDate: api.formatDateOnly(t.due_date) || '—',
     dueRaw: t.due_date ? String(t.due_date).slice(0, 10) : '',
+    startDate: api.formatDateOnly(t.start_date) || '—',
+    startRaw: t.start_date ? String(t.start_date).slice(0, 10) : '',
     comments: t.comments_count ?? 0,
     attachments: t.attachments_count ?? 0,
   };

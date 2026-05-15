@@ -40,6 +40,7 @@ from tasks.views_api import (
     TaskBoardView,
     TaskCommentListCreateView,
     TaskDetailView,
+    TaskExportCsvView,
     TaskListCreateView,
 )
 
@@ -60,6 +61,7 @@ urlpatterns = [
     path('projects/<int:project_id>/members/', ProjectMemberListCreateView.as_view()),
     path('projects/<int:project_id>/members/<int:member_id>/', ProjectMemberDestroyView.as_view()),
     path('tasks/board/', TaskBoardView.as_view()),
+    path('tasks/export/', TaskExportCsvView.as_view()),
     path('tasks/', TaskListCreateView.as_view()),
     path('tasks/<int:pk>/', TaskDetailView.as_view()),
     path('tasks/<int:task_id>/comments/', TaskCommentListCreateView.as_view()),

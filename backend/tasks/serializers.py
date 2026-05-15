@@ -28,7 +28,7 @@ class TaskSerializer(serializers.ModelSerializer):
         model = Task
         fields = (
             'id', 'project_id', 'title', 'description', 'status', 'priority',
-            'assignee_id', 'assignee_name', 'due_date', 'comments_count',
+            'assignee_id', 'assignee_name', 'start_date', 'due_date', 'comments_count',
             'attachments_count', 'sort_order', 'created_by_id',
             'created_at', 'updated_at',
         )
@@ -60,6 +60,23 @@ class TaskSerializer(serializers.ModelSerializer):
 
         if 'due_date' in attrs and attrs['due_date'] == '':
             attrs['due_date'] = None
+        if 'start_date' in attrs and attrs['start_date'] == '':
+            attrs['start_date'] = None
+
+        start_d = attrs.get('start_date', serializers.empty)
+        due_d = attrs.get('due_date', serializers.empty)
+        eff_start = (
+            start_d if start_d is not serializers.empty
+            else (self.instance.start_date if self.instance else None)
+        )
+        eff_due = (
+            due_d if due_d is not serializers.empty
+            else (self.instance.due_date if self.instance else None)
+        )
+        if eff_start and eff_due and eff_start > eff_due:
+            raise serializers.ValidationError(
+                {'start_date': '开始日期不能晚于截止日期'},
+            )
 
         assignee_id = self._resolved_assignee_id(attrs)
         if assignee_id is None and self.instance is not None:
@@ -72,6 +89,8 @@ class TaskSerializer(serializers.ModelSerializer):
                 )
             if attrs.get('due_date') is None:
                 raise serializers.ValidationError({'due_date': '请指定截止日期'})
+            if attrs.get('start_date') is None:
+                raise serializers.ValidationError({'start_date': '请指定开始日期'})
 
         if assignee_id is not None and project is not None:
             if not ProjectMember.objects.filter(project=project, user_id=assignee_id).exists():

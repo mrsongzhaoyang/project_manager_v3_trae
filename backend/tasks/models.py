@@ -50,6 +50,7 @@ class Task(models.Model):
         verbose_name='负责人',
     )
     due_date = models.DateField('截止日期', null=True, blank=True)
+    start_date = models.DateField('开始日期', null=True, blank=True)
     comments_count = models.PositiveIntegerField('评论数', default=0)
     attachments_count = models.PositiveIntegerField('附件数', default=0)
     sort_order = models.IntegerField('排序', default=0)

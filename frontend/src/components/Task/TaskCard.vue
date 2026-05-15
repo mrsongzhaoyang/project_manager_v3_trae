@@ -24,6 +24,10 @@
     </div>
     <div class="task-card__meta">
       <span class="task-card__meta-item">
+        <span class="task-card__meta-k">开始</span>
+        {{ task.startDate }}
+      </span>
+      <span class="task-card__meta-item">
         <span class="task-card__meta-k">截止</span>
         {{ task.dueDate }}
       </span>

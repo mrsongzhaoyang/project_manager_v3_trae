@@ -82,15 +82,23 @@
           </el-select>
         </el-form-item>
         <el-form-item label="项目管理员" required>
-          <el-input-number
-            v-model="form.project_admin_user_id"
-            :min="1"
-            :step="1"
-            controls-position="right"
+          <el-select
+            v-model="form.project_admin_username"
+            filterable
+            allow-create
+            default-first-option
+            placeholder="选择用户或输入登录名 / 唯一显示名"
             style="width: 100%"
-            placeholder="用户 ID"
-          />
-          <div class="form-hint">指定该项目的管理员（可邀请成员）。演示：张三 ID 一般为 2。</div>
+            :loading="adminUsersLoading"
+          >
+            <el-option
+              v-for="u in adminUserOptions"
+              :key="u.id"
+              :label="adminUserLabel(u)"
+              :value="u.username"
+            />
+          </el-select>
+          <div class="form-hint">与邀请成员一致：可填登录用户名；若显示名在系统内唯一也可填显示名。</div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -103,6 +111,7 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
+import * as api from '@/api/services';
 import { Folder, Search, User } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import AppCard from '@/components/Common/AppCard.vue';
@@ -115,16 +124,37 @@ const projectStore = useProjectStore();
 const keyword = ref('');
 const dialogVisible = ref(false);
 const submitting = ref(false);
+const adminUserOptions = ref([]);
+const adminUsersLoading = ref(false);
 const form = reactive({
   name: '',
   description: '',
   status: 'planning',
-  project_admin_user_id: undefined,
+  project_admin_username: '',
 });
 
 onMounted(() => {
   projectStore.fetchProjects();
 });
+
+function adminUserLabel(u) {
+  const dn = (u.display_name || '').trim();
+  if (dn) return `${dn}（${u.username}）`;
+  return u.username || String(u.id);
+}
+
+async function loadAdminUsers() {
+  adminUsersLoading.value = true;
+  try {
+    const data = await api.fetchAdminUsers({ page_size: 500 });
+    const rows = data.results ?? data;
+    adminUserOptions.value = Array.isArray(rows) ? rows : [];
+  } catch {
+    adminUserOptions.value = [];
+  } finally {
+    adminUsersLoading.value = false;
+  }
+}
 
 function onSearch() {
   projectStore.fetchProjects({ search: keyword.value.trim() || undefined });
@@ -134,7 +164,8 @@ function openCreate() {
   form.name = '';
   form.description = '';
   form.status = 'planning';
-  form.project_admin_user_id = undefined;
+  form.project_admin_username = '';
+  loadAdminUsers();
   dialogVisible.value = true;
 }
 
@@ -143,8 +174,8 @@ async function submitProject() {
     ElMessage.warning('请填写项目名称');
     return;
   }
-  if (form.project_admin_user_id == null || form.project_admin_user_id < 1) {
-    ElMessage.warning('请填写项目管理员用户 ID');
+  if (!form.project_admin_username || !String(form.project_admin_username).trim()) {
+    ElMessage.warning('请选择或填写项目管理员');
     return;
   }
   submitting.value = true;
