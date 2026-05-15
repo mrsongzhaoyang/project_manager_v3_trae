@@ -88,8 +88,10 @@ export async function createTaskApi(body) {
   return data;
 }
 
-export async function fetchTaskBoard(projectId) {
-  const { data } = await http.get(paths.taskBoard(), { params: { project_id: projectId } });
+export async function fetchTaskBoard(projectId, params = {}) {
+  const { data } = await http.get(paths.taskBoard(), {
+    params: { project_id: projectId, ...params },
+  });
   return data;
 }
 

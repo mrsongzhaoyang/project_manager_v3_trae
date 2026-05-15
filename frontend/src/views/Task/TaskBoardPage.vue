@@ -4,8 +4,28 @@
       <div>
         <h1 class="page-title">任务管理</h1>
         <p class="page-sub">
-          项目管理员与本项目成员均可创建任务；权限由后端按项目成员关系校验。
+          选择项目后展示看板；可按<strong>负责人</strong>（登录名或显示名模糊）与<strong>截止日期区间</strong>筛选（仅展示截止日在所选范围内、且已填截止日的任务）。
         </p>
+        <div v-if="taskStore.boardProjectId != null" class="filter-bar">
+          <el-input
+            v-model="taskStore.boardAssigneeQ"
+            clearable
+            placeholder="负责人（登录名或显示名）"
+            class="filter-bar__input"
+          />
+          <el-date-picker
+            v-model="taskStore.boardDueRange"
+            type="daterange"
+            unlink-panels
+            range-separator="至"
+            start-placeholder="截止日起"
+            end-placeholder="截止日止"
+            value-format="YYYY-MM-DD"
+            clearable
+            class="filter-bar__dates"
+          />
+          <el-button @click="resetBoardFilters">重置筛选</el-button>
+        </div>
       </div>
       <div class="toolbar__right">
         <el-select
@@ -136,6 +156,10 @@ const currentProject = computed(() => {
 
 const canCreateHere = computed(() => canWorkOnProject(currentProject.value, auth.user));
 
+function resetBoardFilters() {
+  taskStore.clearBoardFilters();
+}
+
 const taskDialogVisible = ref(false);
 const taskSubmitting = ref(false);
 const membersLoading = ref(false);
@@ -247,6 +271,24 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.filter-bar__input {
+  width: 220px;
+  max-width: 100%;
+}
+
+.filter-bar__dates {
+  width: 280px;
+  max-width: 100%;
 }
 
 .dialog-tip {

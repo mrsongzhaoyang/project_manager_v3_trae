@@ -89,13 +89,20 @@ async function onEditDeleted() {
 }
 
 watch(
-  () => taskStore.boardProjectId,
-  (id) => {
-    if (id != null && id !== '') {
-      taskStore.fetchBoard(id);
+  () => ({
+    pid: taskStore.boardProjectId,
+    aq: taskStore.boardAssigneeQ,
+    df: taskStore.boardDueRange?.[0],
+    dt: taskStore.boardDueRange?.[1],
+  }),
+  ({ pid }) => {
+    if (pid != null && pid !== '') {
+      taskStore.fetchBoard(pid);
+    } else {
+      taskStore.fetchBoard('');
     }
   },
-  { immediate: true },
+  { immediate: true, deep: true },
 );
 
 watch(

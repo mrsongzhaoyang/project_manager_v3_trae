@@ -545,8 +545,13 @@ http://127.0.0.1:8000/api/v1/projects/
 | 参数 | 类型 | 必填 | 中文注释 |
 |------|------|------|----------|
 | `project_id` | integer | 是 | 当前看板项目 |
+| `assignee_q` | string | 否 | 负责人**模糊**匹配：登录名 `username` 或资料 **`display_name`**（`icontains`）；不传则不过滤 |
+| `due_from` | string (YYYY-MM-DD) | 否 | 截止日期**下限**（含当日）；与 `due_to` 组合为闭区间 |
+| `due_to` | string (YYYY-MM-DD) | 否 | 截止日期**上限**（含当日） |
 
-**响应 `data`（示例）**
+若传入 **`due_from` 和/或 `due_to`**，仅返回 **`due_date` 非空**且落在区间内的任务（无截止日的任务不显示）。
+
+---
 
 ```json
 {
@@ -597,7 +602,7 @@ http://127.0.0.1:8000/api/v1/projects/
 
 #### `GET /api/v1/tasks/` — 任务列表（备选）
 
-**查询参数**：`project_id`、`status`、`assignee_id`、`page`、`page_size`。
+**查询参数**：`project_id`、`status`、`assignee_id`、**`assignee_q`**（与看板一致）、**`due_from` / `due_to`**（与看板一致）、`page`、`page_size`。
 
 ---
 
@@ -854,6 +859,7 @@ http://127.0.0.1:8000/api/v1/projects/
 
 | 版本 | 日期 | 说明 |
 |------|------|------|
+| v1.2 | 2026-05-13 | `GET tasks/board/`、`GET tasks/`：可选查询参数 **`assignee_q`**、**`due_from`**、**`due_to`**（截止日期闭区间筛选，与前端任务管理页一致） |
 | v1.1 | 2026-05-13 | 同步实现：`POST auth/password/change/`；`PATCH users/me` 增加 `avatar`；`DELETE projects/{project_id}/members/{member_id}/`；`DELETE tasks/{id}/`；`GET tasks/{id}/`；成员列表 `data` 为数组及 `id` 字段；全局搜索返回字段与前端路由约定；JWT 401 刷新重试说明；`mime_type` 与删除项目成功体说明 |
 | v1.0 | 2026-05-07 | 初版：扫描 `frontend/src` 无真实调用；按页面+`database-design.md`+`frontend_development_doc.md` §6.3 推导接口与全局规则 |
 

@@ -31,6 +31,10 @@ function normalizeTask(t) {
 export const useTaskStore = defineStore('task', () => {
   const tasks = ref([]);
   const boardProjectId = ref(null);
+  /** 看板筛选：负责人登录名 / 显示名模糊匹配 */
+  const boardAssigneeQ = ref('');
+  /** 截止日期区间 `[YYYY-MM-DD, YYYY-MM-DD]`，与看板「截止在区间内」一致 */
+  const boardDueRange = ref(null);
   const loading = ref(false);
 
   const filteredTasks = computed(() =>
@@ -41,6 +45,25 @@ export const useTaskStore = defineStore('task', () => {
     return filteredTasks.value.filter((t) => t.status === status);
   }
 
+  function boardRequestParams() {
+    const params = {};
+    const aq = (boardAssigneeQ.value || '').trim();
+    if (aq) params.assignee_q = aq;
+    if (Array.isArray(boardDueRange.value) && boardDueRange.value.length === 2) {
+      const [a, b] = boardDueRange.value;
+      if (a && b) {
+        params.due_from = a;
+        params.due_to = b;
+      }
+    }
+    return params;
+  }
+
+  function clearBoardFilters() {
+    boardAssigneeQ.value = '';
+    boardDueRange.value = null;
+  }
+
   async function fetchBoard(projectId) {
     if (projectId == null || projectId === '') {
       tasks.value = [];
@@ -48,7 +71,7 @@ export const useTaskStore = defineStore('task', () => {
     }
     loading.value = true;
     try {
-      const data = await api.fetchTaskBoard(projectId);
+      const data = await api.fetchTaskBoard(projectId, boardRequestParams());
       const flat = [];
       for (const col of data.columns || []) {
         for (const t of col.tasks || []) {
@@ -84,10 +107,13 @@ export const useTaskStore = defineStore('task', () => {
   return {
     tasks,
     boardProjectId,
+    boardAssigneeQ,
+    boardDueRange,
     loading,
     filteredTasks,
     tasksByStatus,
     fetchBoard,
+    clearBoardFilters,
     moveTask,
     createTask,
     refreshBoard,

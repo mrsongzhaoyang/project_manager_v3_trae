@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
@@ -29,6 +30,25 @@ def _tasks_for_user(user):
     return qs.select_related('assignee', 'assignee__profile')
 
 
+def _apply_board_filters(qs, request):
+    """看板列表：负责人关键字 + 截止日期区间（闭区间，与 null 截止互斥）。"""
+    q_assignee = (request.query_params.get('assignee_q') or '').strip()
+    if q_assignee:
+        qs = qs.filter(
+            Q(assignee__username__icontains=q_assignee)
+            | Q(assignee__profile__display_name__icontains=q_assignee),
+        )
+    due_from = (request.query_params.get('due_from') or '').strip()
+    due_to = (request.query_params.get('due_to') or '').strip()
+    if due_from:
+        qs = qs.filter(due_date__gte=due_from)
+    if due_to:
+        qs = qs.filter(due_date__lte=due_to)
+    if due_from or due_to:
+        qs = qs.exclude(due_date__isnull=True)
+    return qs
+
+
 class TaskBoardView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -50,6 +70,7 @@ class TaskBoardView(APIView):
             qs = Task.objects.filter(project_id=pid, status=key).select_related(
                 'assignee', 'assignee__profile',
             ).order_by('sort_order', 'id')
+            qs = _apply_board_filters(qs, request)
             columns.append({
                 'status': key,
                 'title': _COLUMN_TITLES[key],
@@ -74,6 +95,20 @@ class TaskListCreateView(generics.ListCreateAPIView):
         aid = self.request.query_params.get('assignee_id')
         if aid:
             qs = qs.filter(assignee_id=aid)
+        aq = (self.request.query_params.get('assignee_q') or '').strip()
+        if aq:
+            qs = qs.filter(
+                Q(assignee__username__icontains=aq)
+                | Q(assignee__profile__display_name__icontains=aq),
+            )
+        due_from = (self.request.query_params.get('due_from') or '').strip()
+        due_to = (self.request.query_params.get('due_to') or '').strip()
+        if due_from:
+            qs = qs.filter(due_date__gte=due_from)
+        if due_to:
+            qs = qs.filter(due_date__lte=due_to)
+        if due_from or due_to:
+            qs = qs.exclude(due_date__isnull=True)
         return qs
 
     def list(self, request, *args, **kwargs):
