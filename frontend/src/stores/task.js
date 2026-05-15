@@ -114,6 +114,7 @@ export const useTaskStore = defineStore('task', () => {
     loading,
     filteredTasks,
     tasksByStatus,
+    boardRequestParams,
     fetchBoard,
     clearBoardFilters,
     moveTask,
