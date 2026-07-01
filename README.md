@@ -86,33 +86,3 @@ src/
 ├── router/              # 路由配置、全局权限守卫
 ├── utils/               # 格式化工具、权限判断、本地存储工具
 
-快速启动
-1. 安装依赖
-bash
-运行
-npm install
-2. 本地开发启动
-bash
-运行
-npm run dev
-3. 生产环境打包
-bash
-运行
-npm run build
-环境变量配置
-项目根目录 .env 文件配置，统一使用 VITE_ 前缀变量：
-VITE_API_BASE_URL：后端服务基础地址
-VITE_API_PREFIX=/api/v1：统一接口版本前缀
-部署说明
-打包产物为纯静态资源，支持 Nginx、对象存储 + CDN 部署
-路由采用 History 模式，Nginx 需配置兜底 index.html，避免刷新页面 404
-Nginx 反向代理 /api 转发后端接口，生产环境强制 HTTPS，开启 Gzip/Brotli 资源压缩
-开发规范
-Vue 组件文件采用大驼峰命名 TaskCard.vue，页面视图统一加 Page 后缀区分业务组件
-统一使用 <script setup> 组合式 API，业务组件样式添加 scoped
-色彩、间距、圆角、阴影等样式统一引用 SCSS 变量，禁止硬编码魔法数字
-所有接口统一封装至 api/services.js，禁止页面直接编写 Axios 请求代码
-跨页面共享业务状态存入 Pinia，页面仅负责视图渲染
-配套文档
-前端完整设计 & 开发规范文档：前端开发文档.md
-后端接口契约文档：api-documentation.md
